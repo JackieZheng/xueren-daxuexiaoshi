@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <title>校史时间轴 · 中国高校发展史</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./school.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap">
+        <nav class="site-nav">
+          <a class="nav-back" href="./index.html">← 返回概览</a>
+          <a class="nav-back" href="./events.html">大事记墙</a>
+          <span class="nav-title">校史时间轴</span>
+        </nav>
+        <h1 id="page-title">校史时间轴</h1>
+        <p class="lede">
+          每所高校一条独立校史：<strong>创办 → 更名迁址 → 层次认定 → 合并拆分 → 学科评估</strong>，
+          按年代分组、按年份正序排成垂直时间轴。选一所学校，看它从创办到今天的完整脉络。
+        </p>
+        <div class="loadbar" id="loadbar" hidden>
+          <span class="spinner"></span><span id="loadbar-text">正在加载校史数据…</span>
+        </div>
+        <div class="errorbar" id="errorbar" hidden></div>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <!-- 选校器 -->
+      <section class="sch-picker">
+        <label class="sch-picker-label" for="school-select">选择学校</label>
+        <select id="school-select" class="school-select"></select>
+        <span class="sch-picker-count" id="school-count"></span>
+      </section>
+
+      <!-- 学校头卡 -->
+      <section class="sch-hero" id="sch-hero"></section>
+
+      <!-- 控件：类型 + 展示（暂隐藏，需要时去掉 hidden 即可恢复） -->
+      <section class="sch-controls" hidden>
+        <div class="sc-group">
+          <span class="wc-label">事件类型</span>
+          <div class="wc-chips" id="sch-type-chips"></div>
+        </div>
+        <div class="sc-group">
+          <span class="wc-label">展示</span>
+          <div class="wc-chips" id="sch-view-chips">
+            <button class="chip on" data-view="all" type="button">全部事件</button>
+            <button class="chip" data-view="major" type="button">仅重大节点</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 时间轴（横向） -->
+      <section class="htl" id="timeline"></section>
+
+      <p class="tl-hint" id="tl-hint"></p>
+    </main>
+
+    <script src="./school.js"></script>
+  </body>
+</html>

@@ -1,0 +1,196 @@
+/* 中国高校发展史 · 概览首页样式（纯静态版） */
+:root {
+  color-scheme: light;
+  --brand: #b03a2e;
+  --ink: #1f2328;
+  --ink-2: #4b5563;
+  --ink-3: #8a94a0;
+  --line: #e3e8ee;
+  --paper: #f7f5f0;
+  --card: #ffffff;
+  --bg-map: #e2eaf2;
+  --prov-fill: #fbfcfd;
+  --prov-stroke: #9fb0c0;
+
+  --tier-c9: #a02121;
+  --tier-985: #d2762a;
+  --tier-211: #2b6ca3;
+  --tier-dfc: #1f8a70;
+  --tier-other: #7d8895;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; } /* 覆盖下面 .loadbar/.errorbar 的 display:flex */
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  font-size: 14px;
+}
+code { font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; font-size: 0.9em; }
+.wrap { max-width: 1280px; margin: 0 auto; padding: 0 28px; }
+
+/* ---------- 头部 ---------- */
+.site-header { padding: 26px 28px 18px; border-bottom: 2px solid var(--brand); background: #fffdf9; }
+.site-header h1 { margin: 0; font-size: 28px; letter-spacing: 1px; }
+
+/* 顶部导航（概览 ⇄ 大事记墙） */
+.site-nav { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.nav-back {
+  font-size: 13px; color: var(--brand); text-decoration: none;
+  border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px;
+  background: #fff; transition: all .15s ease;
+}
+.nav-back:hover { border-color: var(--brand); background: #fdf3f1; }
+.nav-title { font-size: 13px; color: var(--ink-3); letter-spacing: 1px; }
+.lede { margin: 10px 0 0; color: var(--ink-2); font-size: 14px; line-height: 1.7; max-width: 860px; }
+.lede strong { color: var(--brand); }
+
+/* ---------- 总览卡片 ---------- */
+main.wrap { padding-top: 20px; padding-bottom: 40px; }
+.cards {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px; margin-bottom: 18px;
+}
+.cards:empty { display: none; }
+.card {
+  background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+  padding: 14px 16px; box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+}
+.card-value { font-size: 26px; font-weight: 700; line-height: 1.1; }
+.card-label { margin-top: 4px; font-size: 13px; color: var(--ink-2); }
+.card-sub { margin-top: 2px; font-size: 12px; color: var(--ink-3); }
+.tb-hint { font-size: 13px; color: var(--ink-3); white-space: nowrap; }
+
+/* ---------- 工具栏 ---------- */
+.controls {
+  display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: center;
+  justify-content: space-between;
+  background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+  padding: 12px 16px; margin-bottom: 14px;
+}
+.filters { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.filters-label { font-size: 13px; color: var(--ink-3); margin-right: 2px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  border: 1px solid var(--line); background: #fff; border-radius: 999px;
+  padding: 6px 12px; font-size: 13px; cursor: pointer; color: var(--ink-2);
+  transition: all .15s ease; user-select: none;
+}
+.chip i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.chip em { font-style: normal; color: var(--ink-3); }
+.chip.on { background: #f3ede9; border-color: var(--brand); color: var(--ink); font-weight: 600; }
+.chip:not(.on) { opacity: 0.65; }
+.chip:not(.on):hover { opacity: 1; }
+
+.rightbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.metric { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2); }
+.metric select {
+  border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px;
+  font-size: 13px; background: #fff; color: var(--ink);
+}
+#search {
+  border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px;
+  font-size: 14px; min-width: 220px; outline: none; background: #fff;
+}
+#search:focus { border-color: var(--brand); }
+
+/* ---------- 地图布局 ---------- */
+.map-layout { display: flex; gap: 14px; align-items: stretch; flex-wrap: wrap; }
+.map-wrap {
+  flex: 1 1 620px; min-width: 320px; position: relative;
+  background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+  overflow: hidden;
+}
+.china-map { display: block; width: 100%; height: auto; background: var(--bg-map); }
+.province {
+  fill: var(--prov-fill); stroke: var(--prov-stroke); stroke-width: 1;
+  fill-rule: evenodd; pointer-events: none;
+}
+.uni-dot { cursor: pointer; transition: opacity .1s ease; }
+.uni-dot:hover { opacity: 1; stroke: #111; stroke-width: 1.6; }
+
+/* 图例 */
+.map-legend {
+  position: absolute; left: 12px; top: 12px; display: flex; flex-wrap: wrap; gap: 10px;
+  background: rgba(255,255,255,0.92); border: 1px solid var(--line);
+  border-radius: 10px; padding: 8px 12px; max-width: 70%;
+}
+.legend-title { font-size: 12px; color: var(--ink-3); }
+.legend-item { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--ink-2); }
+.legend-item i { width: 9px; height: 9px; border-radius: 50%; }
+.legend-item em { font-style: normal; color: var(--ink-3); }
+
+/* 悬浮提示 */
+.map-tip {
+  position: absolute; z-index: 5; pointer-events: none;
+  background: rgba(20,24,30,0.94); color: #fff; border-radius: 10px;
+  padding: 8px 12px; font-size: 12px; line-height: 1.5; transform: translate(14px, 14px);
+  max-width: 240px; box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+}
+.map-tip b { display: block; font-size: 13px; }
+.map-tip span { display: block; opacity: .9; }
+.map-tip .tip-warn { color: #ffd27d; }
+
+/* ---------- 详情卡 ---------- */
+.detail {
+  flex: 0 0 320px; max-width: 100%; background: var(--card);
+  border: 1px solid var(--line); border-radius: 14px; padding: 20px;
+  align-self: flex-start; position: sticky; top: 16px;
+}
+.detail-empty { display: flex; align-items: center; justify-content: center; min-height: 380px; }
+.dc-hint { text-align: center; color: var(--ink-2); }
+.dc-hint-mark { font-size: 30px; color: var(--ink-3); display: block; margin-bottom: 6px; }
+.dc-sub { font-size: 12px; color: var(--ink-3); }
+.dc-head h2 { margin: 0 0 2px; font-size: 22px; }
+.dc-en { font-size: 12px; color: var(--ink-3); }
+.dc-tier-row { margin-top: 8px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.dc-tier { color: #fff; border-radius: 6px; padding: 3px 10px; font-size: 12px; font-weight: 600; }
+.dc-warn { color: var(--brand); border: 1px dashed var(--brand); border-radius: 6px; padding: 2px 8px; font-size: 12px; }
+.dc-block { margin-top: 16px; }
+.dc-block h3 {
+  font-size: 13px; color: var(--brand); margin: 0 0 8px;
+  border-bottom: 1px solid var(--line); padding-bottom: 6px;
+}
+.dc-list { margin: 0; }
+.dc-row { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; font-size: 13px; }
+.dc-row dt { color: var(--ink-2); }
+.dc-row dd { margin: 0; font-weight: 500; text-align: right; }
+.dc-note { font-size: 12px; color: var(--ink-2); background: #fdf6f0; border-left: 3px solid var(--brand); padding: 8px 10px; border-radius: 4px; }
+.dc-history {
+  display: block; margin-top: 16px; text-align: center;
+  background: var(--brand); color: #fff; border-radius: 10px;
+  padding: 9px 12px; font-size: 13px; font-weight: 600;
+  text-decoration: none; transition: filter .15s ease;
+}
+.dc-history:hover { filter: brightness(1.08); }
+.dc-foot { margin-top: 18px; font-size: 11px; color: var(--ink-3); }
+
+/* ---------- 页脚 ---------- */
+.site-footer { margin-top: 24px; padding-top: 14px; border-top: 1px solid var(--line); }
+.site-footer p { margin: 4px 0; font-size: 12px; color: var(--ink-3); line-height: 1.6; }
+.src code { background: #eceff3; border-radius: 4px; padding: 1px 5px; }
+
+/* ---------- 加载 / 错误 ---------- */
+.loadbar, .errorbar {
+  margin-top: 16px; display: flex; align-items: center; gap: 10px;
+  background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px;
+  color: var(--ink-2);
+}
+.loadbar { justify-content: center; }
+.spinner {
+  width: 16px; height: 16px; border-radius: 50%;
+  border: 2px solid var(--line); border-top-color: var(--brand);
+  animation: spin .8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.errorbar { border-color: var(--brand); color: var(--brand); }
+.errorbar code { color: var(--brand); background: #fdf3f1; border-radius: 4px; padding: 1px 5px; }
+
+@media (max-width: 720px) {
+  .detail { position: static; flex: 1 1 100%; }
+  .map-legend { position: static; max-width: 100%; margin: 8px; }
+  .wrap, .site-header { padding-left: 18px; padding-right: 18px; }
+  #search { min-width: 0; flex: 1 1 auto; }
+}

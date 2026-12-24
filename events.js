@@ -1,0 +1,389 @@
+/* 中国高校发展史 · 大事记墙（纯静态 · 零依赖）
+ * 数据源：./data/events.json（1648 条）+ ./data/universities.json（校名/层次关联）
+ */
+"use strict";
+
+/* ============================ 常量：事件类型元数据 ============================ */
+const EVENT_TYPE = {
+  founded:            { label: "创办",     color: "#1f8a70" },
+  renamed:            { label: "更名",     color: "#2b6ca3" },
+  merged_into:        { label: "合并",     color: "#7b5ea7" },
+  absorbed_into:      { label: "并入",     color: "#7b5ea7" },
+  split_off:          { label: "拆分",     color: "#3b8ea5" },
+  relocated:          { label: "迁址",     color: "#2b6ca3" },
+  reopened:           { label: "复办",     color: "#1f8a70" },
+  closed:             { label: "停办",     color: "#a02121" },
+  campus_established: { label: "新校区",   color: "#3b8ea5" },
+  accredited:         { label: "认定",     color: "#d2762a" },
+  subject_ranked:     { label: "学科评估", color: "#a02121" },
+  dept_in:            { label: "院系并入", color: "#7d8895" },
+  dept_out:           { label: "院系迁出", color: "#7d8895" },
+  other:              { label: "其他",     color: "#7d8895" },
+};
+// 重大节点 = 结构性大事（排除 other 噪音与院系级细节 dept_in/dept_out）
+const MAJOR_TYPES = [
+  "founded", "renamed", "merged_into", "absorbed_into", "split_off",
+  "relocated", "reopened", "closed", "campus_established", "accredited", "subject_ranked",
+];
+
+const TIER_COLOR = {
+  C9: "#a02121",
+  "985": "#d2762a",
+  "211": "#2b6ca3",
+  DFC: "#1f8a70",
+  OTHER: "#7d8895",
+};
+const TIER_LABEL = {
+  C9: "C9",
+  "985": "985",
+  "211": "211",
+  DFC: "双一流",
+  OTHER: "其他",
+};
+function topTier(u) {
+  if (u.level_c9) return "C9";
+  if (u.level_985) return "985";
+  if (u.level_211) return "211";
+  if (u.level_dfc) return "DFC";
+  return "OTHER";
+}
+
+/* ============================ 年代分段（横排 6 列） ============================ */
+const ERAS = [
+  { id: "pre1911", range: "1911 年及以前", sub: "晚清 · 近代大学发端",       test: (y) => y <= 1911 },
+  { id: "minguo",  range: "1912–1948",     sub: "民国 · 大学制度奠基",       test: (y) => y >= 1912 && y <= 1948 },
+  { id: "build",   range: "1949–1977",     sub: "建国 · 院系调整",           test: (y) => y >= 1949 && y <= 1977 },
+  { id: "reform",  range: "1978–1999",     sub: "改革开放 · 高教复兴",       test: (y) => y >= 1978 && y <= 1999 },
+  { id: "newc",    range: "2000–2016",     sub: "扩招 · 合并 · 新世纪",      test: (y) => y >= 2000 && y <= 2016 },
+  { id: "now",     range: "2017 至今",     sub: "双一流 · 新时代",           test: (y) => y >= 2017 },
+];
+
+/* ============================ 应用状态 ============================ */
+const state = {
+  events: [],
+  nameById: {},
+  uniById: {},
+  activeTypes: new Set(MAJOR_TYPES), // 默认重大节点
+  query: "",
+  view: "major", // major | all
+  expanded: {},  // eraId -> true（已展开全部）
+};
+const COL_LIMIT = 30; // 每列默认折叠条数
+
+/* ============================ DOM 工具 ============================ */
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined && text !== null) n.textContent = text;
+  return n;
+}
+
+/* ============================ 数据加载 ============================ */
+async function boot() {
+  const loadbar = document.getElementById("loadbar");
+  const errorbar = document.getElementById("errorbar");
+  loadbar.hidden = false;
+  try {
+    const [eFile, uFile] = await Promise.all([
+      fetch("./data/events.json").then((r) => {
+        if (!r.ok) throw new Error(`events.json (${r.status})`);
+        return r.json();
+      }),
+      fetch("./data/universities.json").then((r) => {
+        if (!r.ok) throw new Error(`universities.json (${r.status})`);
+        return r.json();
+      }),
+    ]);
+    state.events = eFile.events;
+    const unis = uFile.universities;
+    const nameById = {};
+    const uniById = {};
+    for (const u of unis) {
+      nameById[u.uni_id] = u.name_zh;
+      uniById[u.uni_id] = u;
+    }
+    state.nameById = nameById;
+    state.uniById = uniById;
+    loadbar.hidden = true;
+
+    renderMeta();
+    renderTypeChips();
+    renderLegend();
+    renderWall();
+  } catch (e) {
+    loadbar.hidden = true;
+    errorbar.hidden = false;
+    errorbar.textContent = "";
+    errorbar.appendChild(el("span", "", "数据加载失败："));
+    errorbar.appendChild(el("code", "", String(e)));
+  }
+}
+
+/* ============================ 筛选：类型 + 搜索 ============================ */
+function filteredEvents() {
+  const q = state.query.trim().toLowerCase();
+  return state.events.filter((e) => {
+    if (!state.activeTypes.has(e.event_type)) return false;
+    if (!q) return true;
+    const name = eventName(e);
+    const meta = EVENT_TYPE[e.event_type] || {};
+    return (
+      (name || "").toLowerCase().includes(q) ||
+      (e.event_text || "").toLowerCase().includes(q) ||
+      (meta.label || "").toLowerCase().includes(q)
+    );
+  });
+}
+
+// 事件关联校名（军队院校 uni_id='' 无法关联 → 显示「军队院校」）
+function eventName(e) {
+  if (e.uni_id && state.nameById[e.uni_id]) return state.nameById[e.uni_id];
+  return "军队院校";
+}
+function eventTier(e) {
+  const u = state.uniById[e.uni_id];
+  return u ? topTier(u) : null;
+}
+function eventMonth(e) {
+  const m = Number(e.event_month);
+  return m >= 1 && m <= 12 ? m : 0;
+}
+
+/* ============================ 顶部元信息 ============================ */
+function renderMeta() {
+  const wrap = document.getElementById("wall-meta");
+  wrap.textContent = "";
+  const total = state.events.length;
+  const majors = state.events.filter((e) => MAJOR_TYPES.includes(e.event_type)).length;
+  const withEvent = new Set(state.events.map((e) => e.uni_id).filter(Boolean)).size;
+  const yrs = state.events
+    .map((e) => Number(e.event_year))
+    .filter((y) => y > 0);
+  const ymin = Math.min.apply(null, yrs);
+  const ymax = Math.max.apply(null, yrs);
+  const items = [
+    { value: String(total), label: "事件总数（全部）" },
+    { value: String(majors), label: "重大节点" },
+    { value: String(withEvent), label: "覆盖高校（有事件）" },
+    { value: `${ymin}–${ymax}`, label: "年份跨度" },
+  ];
+  for (const it of items) {
+    const box = el("div", "wm-item");
+    box.appendChild(el("div", "wm-value", it.value));
+    box.appendChild(el("div", "wm-label", it.label));
+    wrap.appendChild(box);
+  }
+}
+
+/* ============================ 类型筛选 chips ============================ */
+function typeCounts() {
+  const c = {};
+  for (const e of state.events) c[e.event_type] = (c[e.event_type] || 0) + 1;
+  return c;
+}
+function renderTypeChips() {
+  const wrap = document.getElementById("type-chips");
+  const counts = typeCounts();
+  const order = [
+    ...MAJOR_TYPES,
+    ...Object.keys(EVENT_TYPE).filter((k) => !MAJOR_TYPES.includes(k)),
+  ];
+  wrap.textContent = "";
+  // 「全部」快捷按钮
+  const allBtn = el("button", "chip" + (state.activeTypes.size === order.length ? " on" : ""));
+  allBtn.type = "button";
+  allBtn.appendChild(document.createTextNode("全部类型"));
+  allBtn.addEventListener("click", () => {
+    state.activeTypes = new Set(order);
+    renderTypeChips();
+    renderWall();
+  });
+  wrap.appendChild(allBtn);
+  for (const t of order) {
+    const meta = EVENT_TYPE[t] || {};
+    const chip = el("button", "chip" + (state.activeTypes.has(t) ? " on" : ""));
+    chip.type = "button";
+    const dot = el("i");
+    dot.style.background = meta.color || "#7d8895";
+    chip.appendChild(dot);
+    chip.appendChild(document.createTextNode((meta.label || t) + " "));
+    chip.appendChild(el("em", "", String(counts[t] || 0)));
+    chip.addEventListener("click", () => {
+      if (state.activeTypes.has(t)) state.activeTypes.delete(t);
+      else state.activeTypes.add(t);
+      renderTypeChips();
+      renderWall();
+    });
+    wrap.appendChild(chip);
+  }
+}
+
+/* ============================ 类型图例 ============================ */
+function renderLegend() {
+  const wrap = document.getElementById("wall-legend");
+  wrap.textContent = "";
+  wrap.appendChild(el("span", "wall-legend-title", "类型图例"));
+  const order = Object.keys(EVENT_TYPE);
+  for (const t of order) {
+    const meta = EVENT_TYPE[t];
+    const item = el("span", "wl-item");
+    const dot = el("i");
+    dot.style.background = meta.color;
+    item.appendChild(dot);
+    item.appendChild(document.createTextNode(meta.label));
+    wrap.appendChild(item);
+  }
+  // 层次图例
+  const sep = el("span", "wl-item");
+  sep.textContent = "｜ 校名圆点 = 院校层次：";
+  wrap.appendChild(sep);
+  const tierOrder = ["C9", "985", "211", "DFC", "OTHER"];
+  for (const t of tierOrder) {
+    const item = el("span", "wl-item");
+    const dot = el("i");
+    dot.style.background = TIER_COLOR[t];
+    item.appendChild(dot);
+    item.appendChild(document.createTextNode(TIER_LABEL[t]));
+    wrap.appendChild(item);
+  }
+}
+
+/* ============================ 主体：按年代横排 ============================ */
+function renderWall() {
+  const grid = document.getElementById("wall-grid");
+  const list = filteredEvents();
+  grid.textContent = "";
+
+  // 分年代
+  const byEra = ERAS.map((era) => ({ era, items: [] }));
+  for (const e of list) {
+    const y = Number(e.event_year);
+    for (const grp of byEra) {
+      if (grp.era.test(y)) {
+        grp.items.push(e);
+        break;
+      }
+    }
+  }
+  // 年代内排序：年份 → 月份 → 类型序
+  const typeRank = (t) => {
+    const i = MAJOR_TYPES.indexOf(t);
+    return i < 0 ? 99 : i;
+  };
+  for (const grp of byEra) {
+    grp.items.sort((a, b) => {
+      const ya = Number(a.event_year), yb = Number(b.event_year);
+      if (ya !== yb) return ya - yb;
+      const ma = eventMonth(a), mb = eventMonth(b);
+      if (ma !== mb) return ma - mb;
+      return typeRank(a.event_type) - typeRank(b.event_type);
+    });
+  }
+
+  // 空态
+  if (list.length === 0) {
+    const empty = el("div", "era-empty");
+    empty.style.flex = "1 1 100%";
+    empty.textContent = "没有匹配的事件，调整筛选条件试试。";
+    grid.appendChild(empty);
+    return;
+  }
+
+  // 每列渲染
+  for (const grp of byEra) {
+    const col = el("div", "era-col");
+    const head = el("div", "era-head");
+    head.appendChild(el("div", "era-range", grp.era.range));
+    head.appendChild(el("div", "era-sub", grp.era.sub));
+    const cnt = el("span", "era-count");
+    cnt.appendChild(el("b", "", String(grp.items.length)));
+    cnt.appendChild(document.createTextNode(" 条事件"));
+    head.appendChild(cnt);
+    col.appendChild(head);
+
+    const body = el("div", "era-body");
+    const expanded = state.expanded[grp.era.id];
+    const shown = expanded ? grp.items : grp.items.slice(0, COL_LIMIT);
+    if (shown.length === 0) {
+      body.appendChild(el("div", "era-empty", "该年代暂无记录"));
+    }
+    for (const e of shown) body.appendChild(buildEventCard(e));
+    col.appendChild(body);
+
+    if (!expanded && grp.items.length > COL_LIMIT) {
+      const more = el("button", "era-more", `展开全部 ${grp.items.length} 条（已显 ${COL_LIMIT}）`);
+      more.type = "button";
+      more.addEventListener("click", () => {
+        state.expanded[grp.era.id] = true;
+        renderWall();
+      });
+      col.appendChild(more);
+    } else if (expanded && grp.items.length > COL_LIMIT) {
+      const less = el("button", "era-more", "收起（只看前 30 条）");
+      less.type = "button";
+      less.addEventListener("click", () => {
+        state.expanded[grp.era.id] = false;
+        renderWall();
+      });
+      col.appendChild(less);
+    }
+    grid.appendChild(col);
+  }
+}
+
+/* ============================ 事件卡 ============================ */
+function buildEventCard(e) {
+  const meta = EVENT_TYPE[e.event_type] || { label: e.event_type, color: "#7d8895" };
+  const card = el("div", "ev-card");
+  card.style.setProperty("--ev-color", meta.color);
+  const tier = eventTier(e);
+
+  const top = el("div", "ev-top");
+  // 年份（有月份则加 .MM 小标）
+  const yr = el("span", "ev-year", String(e.event_year));
+  const m = eventMonth(e);
+  if (m) yr.textContent = `${e.event_year}.${String(m).padStart(2, "0")}`;
+  top.appendChild(yr);
+  // 类型标签（认定显示子类）
+  const tagLabel = meta.label;
+  top.appendChild(el("span", "ev-tag", tagLabel));
+  // 校名（带层次圆点，可点击跳转该校校史）
+  const nm = el("span", "ev-name");
+  if (tier) {
+    const dot = el("i");
+    dot.style.background = TIER_COLOR[tier];
+    nm.appendChild(dot);
+  }
+  if (e.uni_id) {
+    const a = el("a", "ev-name-link", eventName(e));
+    a.href = "school.html?id=" + encodeURIComponent(e.uni_id);
+    a.title = "查看" + eventName(e) + "校史";
+    nm.appendChild(a);
+  } else {
+    nm.appendChild(document.createTextNode(eventName(e)));
+  }
+  top.appendChild(nm);
+  card.appendChild(top);
+
+  card.appendChild(el("div", "ev-text", e.event_text || ""));
+  return card;
+}
+
+/* ============================ 交互绑定 ============================ */
+document.getElementById("view-chips").addEventListener("click", (e) => {
+  const btn = e.target.closest(".chip");
+  if (!btn) return;
+  const view = btn.dataset.view;
+  state.view = view;
+  state.activeTypes = new Set(view === "major" ? MAJOR_TYPES : Object.keys(EVENT_TYPE));
+  state.expanded = {};
+  for (const c of document.querySelectorAll("#view-chips .chip")) c.classList.toggle("on", c === btn);
+  renderTypeChips();
+  renderWall();
+});
+document.getElementById("wall-search").addEventListener("input", (e) => {
+  state.query = e.target.value;
+  renderWall();
+});
+
+boot();

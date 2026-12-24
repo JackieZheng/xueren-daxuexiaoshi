@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <title>中国高校发展史 · 数据概览</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap">
+        <nav class="site-nav">
+          <span class="nav-title">概览</span>
+          <a class="nav-back" href="./events.html">大事记墙 →</a>
+          <a class="nav-back" href="./school.html">校史时间轴 →</a>
+        </nav>
+        <h1>中国高校发展史 · 数据概览</h1>
+        <p class="lede">
+          以 <strong>147</strong> 所重点高校为纵轴，叠加层次标签（C9 / 985 / 211 / 双一流 / 其它），
+          在地图上按 ESI 学科、双一流建设学科、学科评估入选规模对比分布。
+        </p>
+        <div class="loadbar" id="loadbar" hidden>
+          <span class="spinner"></span><span id="loadbar-text">正在加载数据…</span>
+        </div>
+        <div class="errorbar" id="errorbar" hidden></div>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <section class="cards" id="cards"></section>
+
+      <section class="controls">
+        <div class="filters" id="tier-filters">
+          <span class="filters-label">层次</span>
+        </div>
+        <div class="rightbar">
+          <label class="metric">
+            气泡大小说明
+            <select id="metric-select">
+              <option value="total">高校数量（气泡相同）</option>
+              <option value="esi_total">ESI 学科总数</option>
+              <option value="esi_top1" selected>ESI 前1%学科数</option>
+              <option value="dfc_subjects">双一流建设学科数</option>
+              <option value="subject_entries">学科评估入选学科数</option>
+            </select>
+          </label>
+          <input id="search" type="search" placeholder="搜索校名 / 城市 / 省份…" autocomplete="off" />
+          <span class="tb-hint" id="count-hint"></span>
+        </div>
+      </section>
+
+      <section class="map-layout">
+        <div class="map-wrap">
+          <svg id="map" class="china-map" viewBox="0 0 1000 620" role="img" aria-label="中国高校地图"></svg>
+          <div class="map-legend" id="legend"></div>
+        </div>
+        <aside class="detail" id="detail"></aside>
+      </section>
+    </main>
+
+    <script src="./app.js"></script>
+  </body>
+</html>

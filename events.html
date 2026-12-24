@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <title>中国高校发展史 · 大事记墙</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./events.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap">
+        <nav class="site-nav">
+          <a class="nav-back" href="./index.html">← 返回概览</a>
+          <span class="nav-title">大事记墙</span>
+          <a class="nav-back" href="./school.html">校史时间轴 →</a>
+        </nav>
+        <h1>中国高校发展史 · 大事记墙</h1>
+        <p class="lede">
+          按年代横排全校重大节点：建校创办、更名迁址、层次认定（985 / 211 / 双一流 / 强基）、
+          合并拆分、复办停办、学科评估等。每列一个年代，横向滑动浏览。
+        </p>
+        <div class="loadbar" id="loadbar" hidden>
+          <span class="spinner"></span><span id="loadbar-text">正在加载大事记…</span>
+        </div>
+        <div class="errorbar" id="errorbar" hidden></div>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <section class="wall-meta" id="wall-meta"></section>
+
+      <section class="wall-controls">
+        <div class="wc-group">
+          <span class="wc-label">事件类型</span>
+          <div class="wc-chips" id="type-chips"></div>
+        </div>
+        <div class="wc-group">
+          <span class="wc-label">展示</span>
+          <div class="wc-chips" id="view-chips">
+            <button class="chip on" data-view="major" type="button">重大节点</button>
+            <button class="chip" data-view="all" type="button">全部事件</button>
+          </div>
+        </div>
+        <label class="wc-search">
+          <input id="wall-search" type="search" placeholder="搜索校名 / 事件文本…" autocomplete="off" />
+        </label>
+      </section>
+
+      <section class="wall-legend" id="wall-legend"></section>
+
+      <div class="wall-scroll">
+        <div class="wall-grid" id="wall-grid"></div>
+      </div>
+    </main>
+
+    <script src="./events.js"></script>
+  </body>
+</html>

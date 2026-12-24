@@ -1,0 +1,124 @@
+/* 中国高校发展史 · 校史时间轴样式（纯静态 · 沿用 styles.css 变量与组件规范） */
+
+/* ---------- 选校器 ---------- */
+.sch-picker {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+  padding: 12px 16px; margin-bottom: 14px;
+}
+.sch-picker-label { font-size: 13px; color: var(--ink-3); white-space: nowrap; }
+.school-select {
+  border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px;
+  font-size: 14px; background: #fff; color: var(--ink); min-width: 260px; max-width: 100%;
+  outline: none; cursor: pointer;
+}
+.school-select:focus { border-color: var(--brand); }
+.sch-picker-count { font-size: 12px; color: var(--ink-3); }
+
+/* ---------- 学校头卡 ---------- */
+.sch-hero {
+  background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+  padding: 20px 22px; margin-bottom: 14px;
+}
+.sch-hero-head { display: flex; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+.sch-name { margin: 0; font-size: 26px; letter-spacing: 1px; font-weight: 700; color: inherit; text-decoration: none; }
+.sch-en { font-size: 13px; color: var(--ink-3); margin-top: 6px; }
+.sch-badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.sch-badge { color: #fff; border-radius: 6px; padding: 3px 10px; font-size: 12px; font-weight: 600; }
+.sch-warn { color: var(--brand); border: 1px dashed var(--brand); border-radius: 6px; padding: 2px 8px; font-size: 12px; }
+.sch-meta {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 8px 20px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line);
+}
+.sch-meta-item { font-size: 13px; }
+.sch-meta-item dt { color: var(--ink-3); font-size: 12px; margin-bottom: 2px; }
+.sch-meta-item dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; word-break: break-word; }
+/* 长文本项（历史前身）：独占整行，避免撑破网格 */
+.sch-meta-full { grid-column: 1 / -1; }
+
+/* ---------- 控件 ---------- */
+.sch-controls {
+  display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center;
+  background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+  padding: 12px 16px; margin-bottom: 14px;
+}
+.sc-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.wc-label { font-size: 13px; color: var(--ink-3); }
+.wc-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.wc-chips .chip i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.wc-chips .chip em { font-style: normal; color: var(--ink-3); }
+
+/* ---------- 横向时间轴 ---------- */
+.htl {
+  background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+  padding: 18px 14px 14px; margin-bottom: 10px;
+  overflow-x: auto;
+  cursor: grab;
+}
+.htl.dragging { cursor: grabbing; user-select: none; }
+.htl:empty { display: none; }
+.htl-empty { padding: 40px 20px; text-align: center; color: var(--ink-3); }
+
+.htl-inner { position: relative; height: 400px; }
+.htl-line {
+  position: absolute; left: 8px; right: 8px; top: 208px; height: 2px;
+  background: var(--line); border-radius: 2px;
+}
+.htl-line::before {
+  content: ""; position: absolute; left: -1px; top: -5px;
+  width: 0; height: 0; border-top: 6px solid transparent; border-bottom: 6px solid transparent;
+  border-right: 8px solid var(--line); /* 左端箭头 */
+}
+.htl-dir {
+  position: absolute; right: 6px; top: 196px; font-size: 12px; color: var(--ink-3);
+  background: var(--card); padding: 0 4px;
+}
+
+/* 事件锚点（宽度 0，锚点落在横线上；子元素以锚点为中心上下分布） */
+.htl-item { position: absolute; top: 0; width: 0; height: 0; }
+.htl-node {
+  position: absolute; top: 201px; left: 0; transform: translateX(-50%);
+  width: 14px; height: 14px; border-radius: 50%;
+  box-shadow: 0 0 0 3px var(--card); /* 白环压住横线 */
+}
+.htl-card {
+  position: absolute; left: 0; transform: translateX(-50%);
+  width: var(--cardW, 170px);
+  background: #fff; border: 1px solid var(--line); border-radius: 10px;
+  padding: 9px 11px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+}
+.htl-card.above { bottom: -190px; }
+.htl-card.above::after {
+  content: ""; position: absolute; left: 50%; bottom: -11px;
+  width: 2px; height: 11px; background: var(--line); transform: translateX(-50%);
+}
+.htl-card.below { top: 225px; }
+.htl-card.below::after {
+  content: ""; position: absolute; left: 50%; top: -11px;
+  width: 2px; height: 11px; background: var(--line); transform: translateX(-50%);
+}
+.htl-year { font-weight: 700; font-size: 15px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.htl-month { font-size: 11px; font-weight: 400; color: var(--ink-3); }
+.htl-tag {
+  display: inline-block; margin-top: 6px; font-size: 11px; line-height: 1;
+  padding: 4px 8px; border-radius: 999px; color: #fff;
+}
+.htl-text {
+  margin-top: 6px; color: var(--ink-2); font-size: 13px; line-height: 1.55;
+  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+}
+
+/* 弱化事件（other / 院系级） */
+.htl-item.muted .htl-node { width: 9px; height: 9px; top: 204px; }
+.htl-item.muted .htl-text { color: var(--ink-3); }
+.htl-item.muted .htl-year { color: var(--ink-3); }
+
+.tl-hint { font-size: 12px; color: var(--ink-3); text-align: center; margin-top: 6px; }
+
+/* 校名跳转链接（大事记墙复用） */
+.ev-name-link { color: inherit; text-decoration: none; }
+.ev-name-link:hover { text-decoration: underline; color: var(--brand); }
+
+@media (max-width: 720px) {
+  .school-select { min-width: 0; flex: 1 1 auto; }
+}
