@@ -162,7 +162,8 @@ function renderCards() {
     { label: "ESI 学科", value: num("total_esi_fields"), sub: `前 1%：${num("total_esi_top1")}` },
     { label: "历史事件", value: num("total_events"), sub: "建校至 2025" },
     { label: "覆盖省份", value: num("province_count"), sub: `城市 ${num("city_count")} 座` },
-    { label: "建校年份跨度", value: `${num("founded_min")}–${num("founded_max")}`, sub: "最早–最晚" },
+    { label: "校史年份跨度", value: Array.isArray(s.events_year_range) && s.events_year_range.length >= 2
+        ? `${s.events_year_range[0]}–${s.events_year_range[1]}` : "—", sub: "最早–最晚" },
   ];
   const wrap = document.getElementById("cards");
   wrap.textContent = "";
