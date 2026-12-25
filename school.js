@@ -5,7 +5,7 @@
 "use strict";
 
 /* 版本号：由 data/app_version.json 注入页面 <title>（「… Ver:X.Y.Z」），运行时提取一次，
- * 供动态改标题时拼接，避免切校后版本号丢失。 */
+ * 仅用于动态更新 document.title（网页标题），内容标题 h1 不带版本。 */
 const APP_VER = (document.title.match(/Ver:[\d.]+$/) || [""])[0];
 
 /* ============================ 常量：事件类型 / 层次 / 年代（镜像 events.js） ============================ */
@@ -198,7 +198,7 @@ function selectSchool(u, push) {
     history.replaceState(null, "", "school.html?id=" + encodeURIComponent(u.name_zh));
   }
   document.title = `${u.name_zh} 校史 · 中国高校发展史 ${APP_VER}`.trim();
-  document.getElementById("page-title").textContent = `${u.name_zh} 校史 ${APP_VER}`.trim();
+  document.getElementById("page-title").textContent = `${u.name_zh} 校史`.trim();
   renderHero();
   renderTypeChips();
   renderTimeline();
