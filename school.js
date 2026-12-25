@@ -44,12 +44,22 @@ function topTier(u) {
 function isMilitary(u) {
   return String(u.uni_id || "").startsWith("MIL:");
 }
+/* 名称规范化：全角括号 → 半角、去括号内空白、去首尾空白。
+ * 全站关联键 = 院校名称（含中国矿业大学（北京）等带括号校名）。 */
+function normName(name) {
+  return String(name || "")
+    .replace(/[（(]\s*/g, "(")
+    .replace(/\s*[）)]/g, ")")
+    .replace(/\s+/g, " ")
+    .trim();
+}
 
 /* ============================ 应用状态 ============================ */
 const state = {
   events: [],
   unis: [],
-  uniById: {},
+  uniByName: {},  // 规范化名称 -> 高校记录（全站关联键 = 院校名称）
+  uniById: {},    // uni_id -> 高校记录（仅兼容旧 ?id=<uni_id> 链接）
   selected: null,
   activeTypes: new Set(Object.keys(EVENT_TYPE)), // 默认全部事件（完整校史）
   view: "all", // all | major
@@ -64,11 +74,11 @@ function el(tag, cls, text) {
 }
 
 /* ============================ 事件归集 ============================ */
-// 军队院校事件挂在 uni_id='' 上（无法关联标识）→ 按军队院校归集
+// 全站关联键 = 院校名称：事件按 school_name 精确归集（含军队院校，不再共享空 key）
 function eventsForSchool(u) {
   if (!u) return [];
-  const key = isMilitary(u) ? "" : u.uni_id;
-  return state.events.filter((e) => e.uni_id === key);
+  const key = normName(u.name_zh);
+  return state.events.filter((e) => normName(e.school_name) === key);
 }
 function eventMonth(e) {
   const m = Number(e.event_month);
@@ -94,14 +104,21 @@ async function boot() {
     ]);
     state.events = eFile.events;
     state.unis = uFile.universities;
+    const uniByName = {};
     const uniById = {};
-    for (const u of state.unis) uniById[u.uni_id] = u;
+    for (const u of state.unis) {
+      uniByName[normName(u.name_zh)] = u;
+      uniById[u.uni_id] = u;
+    }
+    state.uniByName = uniByName;
     state.uniById = uniById;
     loadbar.hidden = true;
 
     renderPicker();
     const qid = new URLSearchParams(location.search).get("id");
-    const target = (qid && state.uniById[qid]) || state.unis.find((u) => u.name_zh === "北京大学") || state.unis[0];
+    // ?id= 优先按名称解析；兼容旧 ?id=<uni_id> 链接
+    const target = (qid && (state.uniByName[normName(qid)] || state.uniById[qid]))
+      || state.unis.find((u) => u.name_zh === "北京大学") || state.unis[0];
     selectSchool(target, false);
   } catch (e) {
     loadbar.hidden = true;
@@ -160,21 +177,21 @@ function renderPicker() {
     const list = byProv[p].sort((a, b) => a.name_zh.localeCompare(b.name_zh, "zh-Hans-CN"));
     for (const u of list) {
       const opt = el("option", "", `${u.name_zh}${u.tiers && u.tiers.length ? "（" + u.tiers.join("·") + "）" : ""}`);
-      opt.value = u.uni_id;
+      opt.value = u.name_zh;
       og.appendChild(opt);
     }
     sel.appendChild(og);
   }
-  sel.addEventListener("change", () => selectSchool(state.uniById[sel.value], true));
+  sel.addEventListener("change", () => selectSchool(state.uniByName[normName(sel.value)], true));
   document.getElementById("school-count").textContent = `共 ${state.unis.length} 所`;
 }
 
 function selectSchool(u, push) {
   if (!u) return;
   state.selected = u;
-  document.getElementById("school-select").value = u.uni_id;
+  document.getElementById("school-select").value = u.name_zh;
   if (push) {
-    history.replaceState(null, "", "school.html?id=" + encodeURIComponent(u.uni_id));
+    history.replaceState(null, "", "school.html?id=" + encodeURIComponent(u.name_zh));
   }
   document.title = `${u.name_zh} 校史 · 中国高校发展史`;
   document.getElementById("page-title").textContent = `${u.name_zh} 校史`;
@@ -319,6 +336,22 @@ function renderTimeline() {
   for (let i = 0; i < n; i++) inner.appendChild(buildTimelineItem(list[i], i, n));
 
   tl.appendChild(inner);
+
+  // 事件正文已完整显示（不再 line-clamp）：按内容动态撑高时间轴，
+  // 使最长的上下卡片都容纳在各自半区内，不溢出、不被裁剪。
+  let hAbove = 0;
+  let hBelow = 0;
+  for (const c of inner.querySelectorAll(".htl-card")) {
+    const h = c.offsetHeight;
+    if (c.classList.contains("above")) hAbove = Math.max(hAbove, h);
+    else hBelow = Math.max(hBelow, h);
+  }
+  // 上下半区各需容纳 max(aboveH, belowH) + 18(卡到线) + 2，故总高 = 2*max + 40，再加连接线/节点余量
+  const innerH = Math.max(400, Math.max(hAbove, hBelow) * 2 + 56);
+  inner.style.height = innerH + "px";
+  // 横线居中，卡片/节点以 --lineY（相对 inner 顶）定位
+  inner.style.setProperty("--lineY", Math.round(innerH / 2) + "px");
+
   const scrollable = inner.scrollWidth > tl.clientWidth + 2;
   hint.textContent =
     `共 ${list.length} 条事件，从左到右按时间顺序排列 · 节点颜色 = 事件类型` +

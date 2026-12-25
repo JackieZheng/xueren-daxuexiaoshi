@@ -48,6 +48,17 @@ function topTier(u) {
   return "OTHER";
 }
 
+/* 名称规范化：全角括号 → 半角、去括号内空白、去首尾空白。
+ * 用于按「院校名称」关联（含中国矿业大学（北京）等带括号校名），
+ * 统一全站关联键为名称，不再走 uni_id。 */
+function normName(name) {
+  return String(name || "")
+    .replace(/[（(]\s*/g, "(")
+    .replace(/\s*[）)]/g, ")")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 /* ============================ 年代分段（横排 6 列） ============================ */
 const ERAS = [
   { id: "pre1911", range: "1911 年及以前", sub: "晚清 · 近代大学发端",       test: (y) => y <= 1911 },
@@ -61,8 +72,7 @@ const ERAS = [
 /* ============================ 应用状态 ============================ */
 const state = {
   events: [],
-  nameById: {},
-  uniById: {},
+  nameToUni: {},   // 规范化名称 -> 高校记录（全站关联键 = 院校名称）
   activeTypes: new Set(MAJOR_TYPES), // 默认重大节点
   query: "",
   view: "major", // major | all
@@ -96,14 +106,11 @@ async function boot() {
     ]);
     state.events = eFile.events;
     const unis = uFile.universities;
-    const nameById = {};
-    const uniById = {};
+    const nameToUni = {};
     for (const u of unis) {
-      nameById[u.uni_id] = u.name_zh;
-      uniById[u.uni_id] = u;
+      nameToUni[normName(u.name_zh)] = u;
     }
-    state.nameById = nameById;
-    state.uniById = uniById;
+    state.nameToUni = nameToUni;
     loadbar.hidden = true;
 
     renderMeta();
@@ -135,13 +142,21 @@ function filteredEvents() {
   });
 }
 
-// 事件关联校名（军队院校 uni_id='' 无法关联 → 显示「军队院校」）
+// 事件关联校名：直接取事件自带的 school_name（全站关联键 = 院校名称，不再走 uni_id）
 function eventName(e) {
-  if (e.uni_id && state.nameById[e.uni_id]) return state.nameById[e.uni_id];
-  return "军队院校";
+  return e.school_name || "";
+}
+// 事件关联的高校记录（按规范化名称匹配，含中英文括号校名）
+function eventUni(e) {
+  return state.nameToUni[normName(eventName(e))] || null;
+}
+// 跳转/定位用键：主表 name_zh 原样（与 school.js 的 ?id= 读取口径一致）
+function eventLinkId(e) {
+  const u = eventUni(e);
+  return u ? u.name_zh : eventName(e);
 }
 function eventTier(e) {
-  const u = state.uniById[e.uni_id];
+  const u = eventUni(e);
   return u ? topTier(u) : null;
 }
 function eventMonth(e) {
@@ -155,7 +170,7 @@ function renderMeta() {
   wrap.textContent = "";
   const total = state.events.length;
   const majors = state.events.filter((e) => MAJOR_TYPES.includes(e.event_type)).length;
-  const withEvent = new Set(state.events.map((e) => e.uni_id).filter(Boolean)).size;
+  const withEvent = new Set(state.events.map((e) => e.school_name).filter(Boolean)).size;
   const yrs = state.events
     .map((e) => Number(e.event_year))
     .filter((y) => y > 0);
@@ -347,20 +362,21 @@ function buildEventCard(e) {
   // 类型标签（认定显示子类）
   const tagLabel = meta.label;
   top.appendChild(el("span", "ev-tag", tagLabel));
-  // 校名（带层次圆点，可点击跳转该校校史）
+  // 校名（带层次圆点，可点击跳转该校校史；关联键 = 院校名称）
   const nm = el("span", "ev-name");
   if (tier) {
     const dot = el("i");
     dot.style.background = TIER_COLOR[tier];
     nm.appendChild(dot);
   }
-  if (e.uni_id) {
-    const a = el("a", "ev-name-link", eventName(e));
-    a.href = "school.html?id=" + encodeURIComponent(e.uni_id);
-    a.title = "查看" + eventName(e) + "校史";
+  const schoolName = eventName(e);
+  if (schoolName) {
+    const a = el("a", "ev-name-link", schoolName);
+    a.href = "school.html?id=" + encodeURIComponent(eventLinkId(e));
+    a.title = "查看" + schoolName + "校史";
     nm.appendChild(a);
   } else {
-    nm.appendChild(document.createTextNode(eventName(e)));
+    nm.appendChild(document.createTextNode("未知院校"));
   }
   top.appendChild(nm);
   card.appendChild(top);

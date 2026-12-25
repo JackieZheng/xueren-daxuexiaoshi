@@ -60,8 +60,10 @@
 .htl-empty { padding: 40px 20px; text-align: center; color: var(--ink-3); }
 
 .htl-inner { position: relative; height: 400px; }
+/* 横线与卡片定位均以 --lineY（JS 按动态高度设置，相对 inner 顶）为基准。
+ * 注意：.htl-card 的包含块是 .htl-item（高度 0），故不能用百分比，必须用像素。 */
 .htl-line {
-  position: absolute; left: 8px; right: 8px; top: 208px; height: 2px;
+  position: absolute; left: 8px; right: 8px; top: var(--lineY, 200px); height: 2px;
   background: var(--line); border-radius: 2px;
 }
 .htl-line::before {
@@ -70,14 +72,14 @@
   border-right: 8px solid var(--line); /* 左端箭头 */
 }
 .htl-dir {
-  position: absolute; right: 6px; top: 196px; font-size: 12px; color: var(--ink-3);
+  position: absolute; right: 6px; top: calc(var(--lineY, 200px) - 12px); font-size: 12px; color: var(--ink-3);
   background: var(--card); padding: 0 4px;
 }
 
 /* 事件锚点（宽度 0，锚点落在横线上；子元素以锚点为中心上下分布） */
 .htl-item { position: absolute; top: 0; width: 0; height: 0; }
 .htl-node {
-  position: absolute; top: 201px; left: 0; transform: translateX(-50%);
+  position: absolute; top: calc(var(--lineY, 200px) - 7px); left: 0; transform: translateX(-50%);
   width: 14px; height: 14px; border-radius: 50%;
   box-shadow: 0 0 0 3px var(--card); /* 白环压住横线 */
 }
@@ -87,12 +89,12 @@
   background: #fff; border: 1px solid var(--line); border-radius: 10px;
   padding: 9px 11px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);
 }
-.htl-card.above { bottom: -190px; }
+.htl-card.above { bottom: calc(-1 * var(--lineY, 200px) + 18px); } /* 卡底 y = lineY-18 */
 .htl-card.above::after {
   content: ""; position: absolute; left: 50%; bottom: -11px;
   width: 2px; height: 11px; background: var(--line); transform: translateX(-50%);
 }
-.htl-card.below { top: 225px; }
+.htl-card.below { top: calc(var(--lineY, 200px) + 17px); }
 .htl-card.below::after {
   content: ""; position: absolute; left: 50%; top: -11px;
   width: 2px; height: 11px; background: var(--line); transform: translateX(-50%);
@@ -103,13 +105,14 @@
   display: inline-block; margin-top: 6px; font-size: 11px; line-height: 1;
   padding: 4px 8px; border-radius: 999px; color: #fff;
 }
+/* 事件正文：完整显示，不截断（卡片高度由 JS 按内容动态撑高时间轴） */
 .htl-text {
   margin-top: 6px; color: var(--ink-2); font-size: 13px; line-height: 1.55;
-  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+  overflow-wrap: anywhere; word-break: break-word;
 }
 
 /* 弱化事件（other / 院系级） */
-.htl-item.muted .htl-node { width: 9px; height: 9px; top: 204px; }
+.htl-item.muted .htl-node { width: 9px; height: 9px; top: calc(var(--lineY, 200px) - 4.5px); }
 .htl-item.muted .htl-text { color: var(--ink-3); }
 .htl-item.muted .htl-year { color: var(--ink-3); }
 

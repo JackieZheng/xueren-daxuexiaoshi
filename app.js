@@ -6,6 +6,9 @@
 "use strict";
 
 /* ============================ 数据层（口径与 data.ts 一致） ============================ */
+const ZOOM_MIN = 1;
+const ZOOM_MAX = 8;
+const ZOOM_STEP = 1.3;
 const TIER_ORDER = ["C9", "985", "211", "DFC", "OTHER"];
 const TIER_LABEL = {
   C9: "C9 联盟",
@@ -139,6 +142,9 @@ const state = {
   selected: null,
   tip: null,
   proj: null,
+  // 地图缩放/平移状态（k=缩放倍数，tx/ty=平移量，均作用于 SVG 内 zoom-layer）
+  zoom: { k: 1, tx: 0, ty: 0 },
+  vb: { w: 1000, h: 620 },
 };
 
 /* ============================ 总览卡片 ============================ */
@@ -222,6 +228,14 @@ function renderMap() {
   svg.textContent = "";
   const proj = state.proj;
 
+  // 缩放层：包裹省界 + 气泡，缩放/平移作用于该层（SVG viewBox 不变，布局不跳动）
+  const zoomLayer = svgEl("g", "zoom-layer");
+  zoomLayer.setAttribute(
+    "transform",
+    `translate(${state.zoom.tx}, ${state.zoom.ty}) scale(${state.zoom.k})`
+  );
+  svg.appendChild(zoomLayer);
+
   // 省级底图
   const provLayer = svgEl("g");
   provLayer.setAttribute("class", "province-layer");
@@ -232,7 +246,7 @@ function renderMap() {
     path.setAttribute("d", d);
     provLayer.appendChild(path);
   }
-  svg.appendChild(provLayer);
+  zoomLayer.appendChild(provLayer);
 
   // 院校气泡
   const vis = visibleUnis();
@@ -247,7 +261,7 @@ function renderMap() {
     const tier = topTier(u);
     const mil = isMilitary(u);
     const r = mil ? 4.5 : radius(metricValue(u, state.metricKey));
-    const isSel = state.selected && state.selected.uni_id === u.uni_id;
+    const isSel = state.selected && state.selected.name_zh === u.name_zh;
     const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
     c.setAttribute("cx", p[0]);
     c.setAttribute("cy", p[1]);
@@ -258,7 +272,7 @@ function renderMap() {
     c.setAttribute("stroke-width", isSel ? "2" : "1");
     if (mil) c.setAttribute("stroke-dasharray", "2 2");
     c.setAttribute("class", "uni-dot");
-    c.setAttribute("data-uid", u.uni_id);
+    c.setAttribute("data-name", u.name_zh);
     c.addEventListener("mousemove", (e) => moveTip(e, u));
     c.addEventListener("mouseenter", (e) => moveTip(e, u));
     c.addEventListener("mouseleave", () => hideTip());
@@ -268,7 +282,7 @@ function renderMap() {
     });
     uniLayer.appendChild(c);
   }
-  svg.appendChild(uniLayer);
+  zoomLayer.appendChild(uniLayer);
 
   // 图例（仅统计可见集）
   const legend = document.getElementById("legend");
@@ -307,10 +321,65 @@ function showTip(x, y, u) {
     tip.appendChild(el("span", "tip-warn", "军队院校 · 指标待核"));
   }
   tip.style.display = "block";
+  // 自动翻转：贴住容器右/下边缘时朝左上展开，避免浮层被地图边缘遮住
+  const wrap = document.querySelector(".map-wrap");
+  const off = 14;
+  const flipX = !!wrap && x + off + tip.offsetWidth > wrap.clientWidth;
+  const flipY = !!wrap && y + off + tip.offsetHeight > wrap.clientHeight;
+  tip.style.transform = `translate(${flipX ? -(tip.offsetWidth + off) : off}px, ${
+    flipY ? -(tip.offsetHeight + off) : off
+  }px)`;
 }
 function hideTip() {
   const tip = document.getElementById("tip");
   if (tip) tip.style.display = "none";
+}
+
+/* ============================ 地图缩放 / 平移 ============================ */
+// client 像素 → SVG viewBox 坐标（zoom-layer 的 transform 不参与，故返回 viewBox 系）
+function clientToSvg(clientX, clientY) {
+  const svg = document.getElementById("map");
+  const pt = svg.createSVGPoint();
+  pt.x = clientX;
+  pt.y = clientY;
+  const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+  return [p.x, p.y];
+}
+function applyZoom() {
+  const g = document.querySelector("#map .zoom-layer");
+  if (g) {
+    g.setAttribute(
+      "transform",
+      `translate(${state.zoom.tx}, ${state.zoom.ty}) scale(${state.zoom.k})`
+    );
+  }
+  const zi = document.getElementById("zoom-in");
+  const zo = document.getElementById("zoom-out");
+  const zs = document.getElementById("zoom-scale");
+  if (zi) zi.disabled = state.zoom.k >= ZOOM_MAX - 1e-6;
+  if (zo) zo.disabled = state.zoom.k <= ZOOM_MIN + 1e-6;
+  if (zs) zs.textContent = Math.round(state.zoom.k * 100) + "%";
+}
+// 围绕 viewBox 点 (cx,cy) 缩放 factor 倍，保持该点位置不动
+function zoomAt(cx, cy, factor) {
+  const z = state.zoom;
+  const newK = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z.k * factor));
+  if (newK === z.k) {
+    applyZoom();
+    return;
+  }
+  const x = (cx - z.tx) / z.k;
+  const y = (cy - z.ty) / z.k;
+  z.tx = cx - newK * x;
+  z.ty = cy - newK * y;
+  z.k = newK;
+  applyZoom();
+}
+function resetZoom() {
+  state.zoom.k = 1;
+  state.zoom.tx = 0;
+  state.zoom.ty = 0;
+  applyZoom();
 }
 
 /* ============================ 详情卡 ============================ */
@@ -395,9 +464,9 @@ function renderDetail() {
   }
   aside.appendChild(blk2);
 
-  // 校史入口（?id= 定位该校，纯静态无构建）
+  // 校史入口（?id= 传院校名称定位该校，纯静态无构建）
   const hist = el("a", "dc-history", "查看校史时间轴 →");
-  hist.href = "school.html?id=" + encodeURIComponent(u.uni_id);
+  hist.href = "school.html?id=" + encodeURIComponent(u.name_zh);
   hist.title = "打开" + u.name_zh + "的完整校史时间轴";
   aside.appendChild(hist);
 
@@ -439,7 +508,9 @@ async function boot() {
     // 投影一次性构建：以高度 H=620 为基准，把画布宽度收窄到刚好包住中国（消除两侧留白）
     const fit = fitMercator(state.provinces, H, 10);
     state.proj = fit.project;
-    document.getElementById("map").setAttribute("viewBox", `0 0 ${fit.contentWidth} ${fit.height}`);
+    state.vb = { w: fit.contentWidth, h: fit.height };
+    const map = document.getElementById("map");
+    map.setAttribute("viewBox", `0 0 ${fit.contentWidth} ${fit.height}`);
 
     // 预建悬浮提示元素
     const wrap = document.querySelector(".map-wrap");
@@ -448,11 +519,86 @@ async function boot() {
     tip.style.display = "none";
     wrap.appendChild(tip);
     wrap.addEventListener("mouseleave", hideTip);
-    document.getElementById("map").addEventListener("click", () => {
+    map.addEventListener("click", () => {
       state.selected = null;
       renderDetail();
       renderMap();
     });
+
+    // 滚轮缩放（围绕鼠标点）
+    map.addEventListener(
+      "wheel",
+      (e) => {
+        e.preventDefault();
+        const [cx, cy] = clientToSvg(e.clientX, e.clientY);
+        zoomAt(cx, cy, e.deltaY < 0 ? ZOOM_STEP : 1 / ZOOM_STEP);
+      },
+      { passive: false }
+    );
+
+    // 拖拽平移（位移 >4px 判定为拖拽，抑制随后的 click，避免误选中/误清除）
+    let dragging = false;
+    let moved = false;
+    let dragStart = null;
+    let lastPt = null;
+    let suppressClick = false;
+    map.addEventListener("mousedown", (e) => {
+      if (e.button !== 0) return;
+      dragging = true;
+      moved = false;
+      dragStart = [e.clientX, e.clientY];
+      lastPt = clientToSvg(e.clientX, e.clientY);
+      map.classList.add("dragging");
+    });
+    document.addEventListener("mousemove", (e) => {
+      if (!dragging) return;
+      const pt = clientToSvg(e.clientX, e.clientY);
+      const dx = pt[0] - lastPt[0];
+      const dy = pt[1] - lastPt[1];
+      if (Math.abs(e.clientX - dragStart[0]) + Math.abs(e.clientY - dragStart[1]) > 4) moved = true;
+      state.zoom.tx += dx;
+      state.zoom.ty += dy;
+      lastPt = pt;
+      applyZoom();
+    });
+    document.addEventListener("mouseup", () => {
+      if (!dragging) return;
+      dragging = false;
+      map.classList.remove("dragging");
+      if (moved) {
+        suppressClick = true;
+        setTimeout(() => {
+          suppressClick = false;
+        }, 0);
+      }
+    });
+    document.addEventListener(
+      "click",
+      (e) => {
+        if (suppressClick) {
+          e.stopPropagation();
+          e.preventDefault();
+          suppressClick = false;
+        }
+      },
+      true
+    );
+
+    // 双击重置视图
+    map.addEventListener("dblclick", (e) => {
+      e.preventDefault();
+      resetZoom();
+    });
+
+    // 缩放控件按钮（围绕地图中心缩放）
+    document.getElementById("zoom-in").addEventListener("click", () => {
+      zoomAt(state.vb.w / 2, state.vb.h / 2, ZOOM_STEP);
+    });
+    document.getElementById("zoom-out").addEventListener("click", () => {
+      zoomAt(state.vb.w / 2, state.vb.h / 2, 1 / ZOOM_STEP);
+    });
+    document.getElementById("zoom-reset").addEventListener("click", resetZoom);
+    applyZoom();
 
     renderCards();
     renderFilters();
