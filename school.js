@@ -4,6 +4,10 @@
  */
 "use strict";
 
+/* 版本号：由 data/app_version.json 注入页面 <title>（「… Ver:X.Y.Z」），运行时提取一次，
+ * 供动态改标题时拼接，避免切校后版本号丢失。 */
+const APP_VER = (document.title.match(/Ver:[\d.]+$/) || [""])[0];
+
 /* ============================ 常量：事件类型 / 层次 / 年代（镜像 events.js） ============================ */
 const EVENT_TYPE = {
   founded:            { label: "创办",     color: "#1f8a70" },
@@ -193,8 +197,8 @@ function selectSchool(u, push) {
   if (push) {
     history.replaceState(null, "", "school.html?id=" + encodeURIComponent(u.name_zh));
   }
-  document.title = `${u.name_zh} 校史 · 中国高校发展史`;
-  document.getElementById("page-title").textContent = `${u.name_zh} 校史`;
+  document.title = `${u.name_zh} 校史 · 中国高校发展史 ${APP_VER}`.trim();
+  document.getElementById("page-title").textContent = `${u.name_zh} 校史 ${APP_VER}`.trim();
   renderHero();
   renderTypeChips();
   renderTimeline();
