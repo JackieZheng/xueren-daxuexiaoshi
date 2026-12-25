@@ -1,1 +1,45 @@
-{"total_universities":147,"total_c9":9,"total_985":39,"total_211":116,"total_dfc":147,"total_strong_base":36,"total_military":3,"military_agg_unattributed":{"dfc":14,"esi":27,"subject_ranking":10,"events":29},"total_events":1648,"total_dfc_disciplines":898,"total_subject_ranking":236,"total_esi_fields":1626,"total_esi_top1":413,"founded_min":1893,"founded_max":2013,"province_count":30,"city_count":44,"events_year_range":["976","2025"],"events_by_type":{"founded":176,"renamed":364,"merged_into":156,"reopened":33,"dept_in":4,"other":385,"absorbed_into":43,"split_off":21,"accredited":331,"relocated":72,"closed":18,"campus_established":10,"subject_ranked":29,"dept_out":6},"coord_missing":[]}
+{
+  "total_universities": 147,
+  "total_c9": 9,
+  "total_985": 39,
+  "total_211": 116,
+  "total_dfc": 147,
+  "total_strong_base": 36,
+  "total_military": 3,
+  "military_agg_unattributed": {
+    "dfc": 14,
+    "esi": 27,
+    "subject_ranking": 10,
+    "events": 29
+  },
+  "total_events": 1648,
+  "total_dfc_disciplines": 898,
+  "total_subject_ranking": 236,
+  "total_esi_fields": 1626,
+  "total_esi_top1": 413,
+  "founded_min": 976,
+  "founded_max": 2013,
+  "province_count": 30,
+  "city_count": 44,
+  "events_year_range": [
+    "976",
+    "2025"
+  ],
+  "events_by_type": {
+    "founded": 176,
+    "renamed": 364,
+    "merged_into": 156,
+    "reopened": 33,
+    "dept_in": 4,
+    "other": 385,
+    "absorbed_into": 43,
+    "split_off": 21,
+    "accredited": 331,
+    "relocated": 72,
+    "closed": 18,
+    "campus_established": 10,
+    "subject_ranked": 29,
+    "dept_out": 6
+  },
+  "coord_missing": []
+}
