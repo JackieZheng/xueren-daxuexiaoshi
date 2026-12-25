@@ -5,6 +5,9 @@
  */
 "use strict";
 
+/* 数据请求版本参数：随 <title> 的 Ver:X.Y.Z 自动更新，避免浏览器/CDN 缓存旧 JSON */
+const DATA_CACHE = "?v=" + ((document.title.match(/Ver:([\d.]+)$/) || [])[1] || "0");
+
 /* ============================ 数据层（口径与 data.ts 一致） ============================ */
 const ZOOM_MIN = 1;
 const ZOOM_MAX = 8;
@@ -487,15 +490,15 @@ async function boot() {
   loadbar.hidden = false;
   try {
     const [uFile, pFile, s] = await Promise.all([
-      fetch("./data/universities.json").then((r) => {
+      fetch("./data/universities.json" + DATA_CACHE).then((r) => {
         if (!r.ok) throw new Error(`universities.json (${r.status})`);
         return r.json();
       }),
-      fetch("./data/provinces.json").then((r) => {
+      fetch("./data/provinces.json" + DATA_CACHE).then((r) => {
         if (!r.ok) throw new Error(`provinces.json (${r.status})`);
         return r.json();
       }),
-      fetch("./data/summary.json").then((r) => {
+      fetch("./data/summary.json" + DATA_CACHE).then((r) => {
         if (!r.ok) throw new Error(`summary.json (${r.status})`);
         return r.json();
       }),

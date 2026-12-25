@@ -7,6 +7,8 @@
 /* 版本号：由 data/app_version.json 注入页面 <title>（「… Ver:X.Y.Z」），运行时提取一次，
  * 仅用于动态更新 document.title（网页标题），内容标题 h1 不带版本。 */
 const APP_VER = (document.title.match(/Ver:[\d.]+$/) || [""])[0];
+/* 数据请求版本参数：随 <title> 的 Ver:X.Y.Z 自动更新，避免浏览器/CDN 缓存旧 JSON */
+const DATA_CACHE = "?v=" + (APP_VER.replace(/^Ver:/, "") || "0");
 
 /* ============================ 常量：事件类型 / 层次 / 年代（镜像 events.js） ============================ */
 const EVENT_TYPE = {
@@ -97,11 +99,11 @@ async function boot() {
   enableTimelineDrag();
   try {
     const [eFile, uFile] = await Promise.all([
-      fetch("./data/events.json").then((r) => {
+      fetch("./data/events.json" + DATA_CACHE).then((r) => {
         if (!r.ok) throw new Error(`events.json (${r.status})`);
         return r.json();
       }),
-      fetch("./data/universities.json").then((r) => {
+      fetch("./data/universities.json" + DATA_CACHE).then((r) => {
         if (!r.ok) throw new Error(`universities.json (${r.status})`);
         return r.json();
       }),

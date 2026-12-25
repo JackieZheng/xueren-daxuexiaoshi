@@ -3,6 +3,9 @@
  */
 "use strict";
 
+/* 数据请求版本参数：随 <title> 的 Ver:X.Y.Z 自动更新，避免浏览器/CDN 缓存旧 JSON */
+const DATA_CACHE = "?v=" + ((document.title.match(/Ver:([\d.]+)$/) || [])[1] || "0");
+
 /* ============================ 常量：事件类型元数据 ============================ */
 const EVENT_TYPE = {
   founded:            { label: "创办",     color: "#1f8a70" },
@@ -95,11 +98,11 @@ async function boot() {
   loadbar.hidden = false;
   try {
     const [eFile, uFile] = await Promise.all([
-      fetch("./data/events.json").then((r) => {
+      fetch("./data/events.json" + DATA_CACHE).then((r) => {
         if (!r.ok) throw new Error(`events.json (${r.status})`);
         return r.json();
       }),
-      fetch("./data/universities.json").then((r) => {
+      fetch("./data/universities.json" + DATA_CACHE).then((r) => {
         if (!r.ok) throw new Error(`universities.json (${r.status})`);
         return r.json();
       }),
