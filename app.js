@@ -603,6 +603,11 @@ async function boot() {
     document.getElementById("zoom-reset").addEventListener("click", resetZoom);
     applyZoom();
 
+    // 默认随机选中一所高校：避免详情面板首屏为空占位，也让选中气泡有明确视觉锚点
+    if (!state.selected && state.unis.length) {
+      state.selected = state.unis[Math.floor(Math.random() * state.unis.length)];
+    }
+
     renderCards();
     renderFilters();
     renderDetail();

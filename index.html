@@ -4,8 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <title>中国高校发展史 · 数据概览 Ver:1.0.8</title>
-    <link rel="stylesheet" href="./styles.css?v=1.0.8" />
+    <title>中国高校发展史 · 数据概览 Ver:1.0.9</title>
+    <link rel="stylesheet" href="./styles.css?v=1.0.9" />
   </head>
   <body>
     <header class="site-header">
@@ -28,6 +28,36 @@
     </header>
 
     <main class="wrap">
+      <section class="timeline-section">
+        <div class="tl-head">
+          <div class="tl-title-wrap">
+            <h2 class="tl-title">校史事件分布 · 横向时间轴</h2>
+            <span class="tl-sub" id="tl-sub">正在加载校史事件…</span>
+          </div>
+          <div class="tl-controls">
+            <span class="tl-mode-label">形态</span>
+            <div class="tl-seg" id="tl-mode">
+              <button type="button" data-mode="river" class="on">河流</button>
+              <button type="button" data-mode="line">直线</button>
+            </div>
+            <div class="tl-zoom" id="tl-zoom">
+              <button type="button" id="tl-zoom-out" title="缩小">－</button>
+              <span class="tl-zoom-scale" id="tl-zoom-scale">100%</span>
+              <button type="button" id="tl-zoom-in" title="放大">＋</button>
+            </div>
+            <span class="tl-status" id="tl-paused">播放中</span>
+          </div>
+        </div>
+        <div class="tl-legend" id="tl-legend"></div>
+        <div class="tl-viewport" id="tl-viewport">
+          <div class="tl-clip" id="tl-clip">
+            <div class="tl-track" id="tl-track"></div>
+          </div>
+          <div class="tl-tip" id="tl-tip" hidden></div>
+        </div>
+        <div class="tl-loadbar" id="tl-loadbar">正在加载校史事件…</div>
+      </section>
+
       <section class="cards" id="cards"></section>
 
       <section class="controls">
@@ -65,6 +95,7 @@
       </section>
     </main>
 
-    <script src="./app.js?v=1.0.8"></script>
+    <script src="./timeline.js?v=1.0.9"></script>
+    <script src="./app.js?v=1.0.9"></script>
   </body>
 </html>
