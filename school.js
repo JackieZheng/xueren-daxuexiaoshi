@@ -21,6 +21,13 @@ function findZhibeiAnchor(name) {
   return ZHIBEI_BASE + "#" + (ZHIBEI_MAP[normZhibeiName(name)] || "part_school");
 }
 
+/* 高校地图（CNAME=ditu.admans.cn）定位入口：校名作为查询词 q，直达该校地图页
+ * https://ditu.admans.cn/?lb=1&pn=0&dp=0&q={院校名称} */
+const DITU_BASE = "https://ditu.admans.cn/";
+function dituMapUrl(name) {
+  return DITU_BASE + "?lb=1&pn=0&dp=0&q=" + encodeURIComponent(name || "");
+}
+
 /* ============================ 常量：事件类型 / 层次 / 年代（镜像 events.js） ============================ */
 const EVENT_TYPE = {
   founded:            { label: "创办",     color: "#1f8a70" },
@@ -239,6 +246,18 @@ function renderHero() {
   }
   if (military) badges.appendChild(el("span", "sch-warn", "军队院校"));
   head.appendChild(badges);
+  // 定位到高校地图项目对应页面（ditu.admans.cn/?q=院校名称），悬停提示「在地图上查看位置」
+  const mapBtn = el("a", "sch-map-btn");
+  mapBtn.href = dituMapUrl(u.name_zh);
+  mapBtn.target = "_blank";
+  mapBtn.rel = "noopener";
+  mapBtn.setAttribute("aria-label", "在地图上查看位置");
+  mapBtn.innerHTML =
+    '<span class="sch-map-tip">在地图上查看位置</span>' +
+    '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+    '<path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" fill="currentColor"/>' +
+    '<circle cx="12" cy="9" r="2.6" fill="#fff"/></svg>';
+  head.appendChild(mapBtn);
   // 跳转高报笔记院校介绍（zhibei.admans.cn）；映射缺失回退 #part_school 院校总览
   const detail = el("a", "sch-detail-btn", "点击看院校详细信息");
   detail.href = findZhibeiAnchor(u.name_zh);

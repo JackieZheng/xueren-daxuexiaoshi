@@ -36,6 +36,28 @@
   transition: background .15s, color .15s;
 }
 .sch-detail-btn:hover { background: var(--brand); color: #fff; }
+/* 「在地图上查看位置」→ 高校地图项目（ditu.admans.cn/?q=院校名称） */
+.sch-map-btn {
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; margin-top: 8px; flex: 0 0 auto;
+  color: var(--brand); border-radius: 50%; cursor: pointer;
+  text-decoration: none; transition: background .15s;
+}
+.sch-map-btn:hover { background: rgba(176, 58, 46, 0.10); }
+.sch-map-btn svg { display: block; width: 18px; height: 18px; }
+.sch-map-tip {
+  position: absolute; bottom: calc(100% + 9px); left: 50%; transform: translateX(-50%);
+  background: var(--brand); color: #fff; font-size: 12px; line-height: 1; font-weight: 500;
+  padding: 7px 11px; border-radius: 6px; white-space: nowrap;
+  opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity .15s, visibility .15s;
+}
+.sch-map-tip::after {
+  content: ""; position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
+  border: 6px solid transparent; border-top-color: var(--brand);
+}
+.sch-map-btn:hover .sch-map-tip,
+.sch-map-btn:focus-visible .sch-map-tip { opacity: 1; visibility: visible; }
 .sch-meta {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 8px 20px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line);
