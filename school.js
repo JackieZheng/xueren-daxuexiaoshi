@@ -10,6 +10,17 @@ const APP_VER = (document.title.match(/Ver:[\d.]+$/) || [""])[0];
 /* 数据请求版本参数：随 <title> 的 Ver:X.Y.Z 自动更新，避免浏览器/CDN 缓存旧 JSON */
 const DATA_CACHE = "?v=" + (APP_VER.replace(/^Ver:/, "") || "0");
 
+/* 指北站（高报笔记院校介绍，CNAME=zhibei.admans.cn）校名→锚点映射，由 build_zhibei_map.py 生成。
+ * 前端「点击看院校详细信息」据此直达各校页；映射缺失回退 #part_school 院校总览。 */
+const ZHIBEI_BASE = "https://zhibei.admans.cn/";
+const ZHIBEI_MAP = window.__ZHIBEI_MAP__ || {};
+function normZhibeiName(n) {
+  return (n || "").replace(/（/g, "(").replace(/）/g, ")").trim();
+}
+function findZhibeiAnchor(name) {
+  return ZHIBEI_BASE + "#" + (ZHIBEI_MAP[normZhibeiName(name)] || "part_school");
+}
+
 /* ============================ 常量：事件类型 / 层次 / 年代（镜像 events.js） ============================ */
 const EVENT_TYPE = {
   founded:            { label: "创办",     color: "#1f8a70" },
@@ -228,6 +239,12 @@ function renderHero() {
   }
   if (military) badges.appendChild(el("span", "sch-warn", "军队院校"));
   head.appendChild(badges);
+  // 跳转高报笔记院校介绍（zhibei.admans.cn）；映射缺失回退 #part_school 院校总览
+  const detail = el("a", "sch-detail-btn", "点击看院校详细信息");
+  detail.href = findZhibeiAnchor(u.name_zh);
+  detail.target = "_blank";
+  detail.rel = "noopener";
+  head.appendChild(detail);
   hero.appendChild(head);
 
   const meta = el("dl", "sch-meta");
