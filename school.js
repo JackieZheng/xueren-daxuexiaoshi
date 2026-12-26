@@ -28,7 +28,11 @@ function dituMapUrl(name) {
   return DITU_BASE + "?lb=1&pn=0&dp=0&q=" + encodeURIComponent(name || "");
 }
 
-/* ============================ 常量：事件类型 / 层次 / 年代（镜像 events.js） ============================ */
+/* ============================ 常量：事件类型 / 层次 / 年代（镜像 events.js） ============================
+ * 颜色口径（全站统一）：每个事件类型各自一色，与横向时间轴 timeline.js 的
+ * EVENT_TYPE / 大事记墙 events.js 完全同源——同一事件类型全站同色。
+ * 改动配色请同步 timeline.js EVENT_TYPE，勿只改一处。
+ */
 const EVENT_TYPE = {
   founded:            { label: "创办",     color: "#1f8a70" },
   renamed:            { label: "更名",     color: "#2b6ca3" },

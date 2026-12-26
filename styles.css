@@ -246,9 +246,20 @@ main.wrap { padding-top: 20px; padding-bottom: 40px; }
 .tl-status.paused {
   color: var(--brand); border: 1px dashed var(--brand); background: rgba(176,58,46,0.06);
 }
-.tl-legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 12px 0 6px; }
-.tl-legend-item { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--ink-2); }
+.tl-legend { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 6px; }
+.tl-legend-item {
+  display: inline-flex; align-items: center; gap: 5px; font-size: 12px;
+  color: var(--ink-2); background: #fff; border: 1px solid var(--line);
+  border-radius: 999px; padding: 3px 10px; cursor: pointer;
+  transition: all .15s ease;
+}
+.tl-legend-item:hover { border-color: var(--brand); }
 .tl-legend-item i { width: 9px; height: 9px; border-radius: 50%; }
+.tl-legend-item .tl-legend-dot.all {
+  background: transparent; border: 2px solid var(--ink-3); width: 7px; height: 7px;
+}
+.tl-legend-item.on { border-color: var(--brand); background: rgba(176,58,46,0.06); font-weight: 600; }
+.tl-legend-item:not(.on) { opacity: .5; }
 .tl-viewport { position: relative; height: 320px; cursor: grab; touch-action: pan-y; }
 .tl-viewport.dragging { cursor: grabbing; user-select: none; }
 .tl-clip { position: absolute; inset: 0; overflow: hidden; }

@@ -160,37 +160,33 @@
     return out;
   }
 
-  /* ---------- 事件类型 → 类别（配色与图例） ---------- */
-  const TYPE_CAT = {
-    founded:         { cat: "found",  label: "创办" },
-    renamed:         { cat: "rename", label: "更名/复办" },
-    reopened:        { cat: "rename", label: "更名/复办" },
-    merged_into:     { cat: "merge",  label: "合并/调整" },
-    absorbed_into:   { cat: "merge",  label: "合并/调整" },
-    split_off:       { cat: "merge",  label: "合并/调整" },
-    dept_in:         { cat: "merge",  label: "合并/调整" },
-    dept_out:        { cat: "merge",  label: "合并/调整" },
-    relocated:       { cat: "merge",  label: "合并/调整" },
-    campus_established: { cat: "merge", label: "合并/调整" },
-    subject_ranked:  { cat: "rank",   label: "学科评估/认证" },
-    accredited:      { cat: "rank",   label: "学科评估/认证" },
-    closed:          { cat: "other",  label: "其它" },
-    other:           { cat: "other",  label: "其它" },
+  /* ---------- 事件类型配色与图例（全站统一口径） ----------
+   * 颜色口径（全站统一）：每个事件类型各自一色，与 events.js / school.js 的
+   * EVENT_TYPE 完全同源——同一事件类型在「概览时间轴图例 / 大事记墙 / 校史时间轴」
+   * 一律同色。上一版大事记墙配色（用户定版）：
+   *   创办·复办 #1f8a70 · 更名·迁址 #2b6ca3 · 合并·并入 #7b5ea7 ·
+   *   拆分·新校区 #3b8ea5 · 停办·学科评估 #a02121 · 认定 #d2762a ·
+   *   院系并入·院系迁出·其他 #7d8895
+   * 改动配色请同步 events.js / school.js，勿只改一处。
+   */
+  const EVENT_TYPE = {
+    founded:            { label: "创办",     color: "#1f8a70" },
+    renamed:            { label: "更名",     color: "#2b6ca3" },
+    merged_into:        { label: "合并",     color: "#7b5ea7" },
+    absorbed_into:      { label: "并入",     color: "#7b5ea7" },
+    split_off:          { label: "拆分",     color: "#3b8ea5" },
+    relocated:          { label: "迁址",     color: "#2b6ca3" },
+    reopened:           { label: "复办",     color: "#1f8a70" },
+    closed:             { label: "停办",     color: "#a02121" },
+    campus_established: { label: "新校区",   color: "#3b8ea5" },
+    accredited:         { label: "认定",     color: "#d2762a" },
+    subject_ranked:     { label: "学科评估", color: "#a02121" },
+    dept_in:            { label: "院系并入", color: "#7d8895" },
+    dept_out:           { label: "院系迁出", color: "#7d8895" },
+    other:              { label: "其他",     color: "#7d8895" },
   };
-  const CAT_COLOR = {
-    found: "#b03a2e",
-    rename: "#d2762a",
-    merge: "#2b6ca3",
-    rank: "#1f8a70",
-    other: "#7d8895",
-  };
-  const CAT_LABEL = {
-    found: "创办",
-    rename: "更名/复办",
-    merge: "合并/调整",
-    rank: "学科评估/认证",
-    other: "其它",
-  };
+  const TYPE_ORDER = Object.keys(EVENT_TYPE); // 图例顺序 = 定义顺序
+  let activeTypes = new Set(TYPE_ORDER);      // 筛选状态：当前显示的事件类型集合（默认全部，支持多选）
 
   /* ---------- 构建单个循环副本的 SVG ---------- */
   function buildContentSvg(mode, laid) {
@@ -228,15 +224,16 @@
     for (let i = 0; i < laid.length; i++) {
       const item = laid[i];
       const ev = item.ev;
+      if (!activeTypes.has(ev.event_type)) continue; // 筛选：跳过未选中类型
       const x = item.x + (hashStr(ev.event_id + "x") * 2 - 1) * X_JITTER;
       const y = item.y;
-      const cat = TYPE_CAT[ev.event_type] || { cat: "other" };
+      const meta = EVENT_TYPE[ev.event_type] || { color: "#7d8895" };
       const c = document.createElementNS(NS, "circle");
       c.setAttribute("class", "tl-bubble");
       c.setAttribute("cx", x.toFixed(1));
       c.setAttribute("cy", y.toFixed(1));
       c.setAttribute("r", "3");
-      c.setAttribute("fill", CAT_COLOR[cat.cat]);
+      c.setAttribute("fill", meta.color);
       c.setAttribute("data-idx", String(i));
       svg.appendChild(c);
     }
@@ -269,19 +266,84 @@
   let dragStartOffset = 0;
   let dragStartPanY = 0;
 
-  /* ---------- 图例 ---------- */
+  /* ---------- 图例：列出全部事件类型（各自一色），点击可多选筛选 ---------- */
   function buildLegend() {
     const leg = document.getElementById("tl-legend");
     leg.textContent = "";
-    for (const k of Object.keys(CAT_COLOR)) {
-      const item = document.createElement("span");
+    // 「全部」复位项：恢复显示所有类型
+    const all = document.createElement("button");
+    all.type = "button";
+    all.className = "tl-legend-item tl-legend-all";
+    all.dataset.type = "*";
+    all.title = "显示全部事件类型";
+    const allDot = document.createElement("i");
+    allDot.className = "tl-legend-dot all";
+    all.appendChild(allDot);
+    all.appendChild(document.createTextNode("全部"));
+    leg.appendChild(all);
+    // 14 个事件类型（与 events.js / school.js 同源配色）
+    for (const k of TYPE_ORDER) {
+      const item = document.createElement("button");
+      item.type = "button";
       item.className = "tl-legend-item";
+      item.dataset.type = k;
+      item.title = "勾选 / 取消勾选「" + EVENT_TYPE[k].label + "」";
       const dot = document.createElement("i");
-      dot.style.background = CAT_COLOR[k];
+      dot.className = "tl-legend-dot";
+      dot.style.background = EVENT_TYPE[k].color;
       item.appendChild(dot);
-      item.appendChild(document.createTextNode(CAT_LABEL[k]));
+      item.appendChild(document.createTextNode(EVENT_TYPE[k].label));
       leg.appendChild(item);
     }
+    syncLegendState();
+  }
+
+  /* ---------- 图例筛选状态同步 ---------- */
+  function syncLegendState() {
+    const leg = document.getElementById("tl-legend");
+    const allItem = leg.querySelector('.tl-legend-item[data-type="*"]');
+    if (allItem) allItem.classList.toggle("on", activeTypes.size === TYPE_ORDER.length);
+    leg.querySelectorAll('.tl-legend-item[data-type]:not([data-type="*"])').forEach(function (it) {
+      it.classList.toggle("on", activeTypes.has(it.dataset.type));
+    });
+  }
+
+  /* ---------- 副标题：同步筛选状态（支持多选） ---------- */
+  function updateSubtitle() {
+    if (!subEl) return;
+    if (activeTypes.size === TYPE_ORDER.length) {
+      subEl.textContent = "全部 " + eventsStore.length + " 条校史事件 · 点下方类型可多选筛选 · 悬停查看 · 拖拽平移 / 滚轮或按钮缩放 · 自动滚动";
+      return;
+    }
+    const n = activeTypes.size;
+    const labels = [...activeTypes].map((t) => EVENT_TYPE[t].label).join("、");
+    const cnt = eventsStore.filter((e) => activeTypes.has(e.event_type)).length;
+    subEl.textContent = "已选 " + n + " 个类型（" + labels + "）· " + cnt + " 条事件 · 点「全部」恢复";
+  }
+
+  /* ---------- 点击图例筛选：多选 ----------
+   *   - 点「全部」= 恢复显示全部类型
+   *   - 全选态下点某类型 = 只看该类型（快速单选）
+   *   - 其余情况点某类型 = 勾选 / 取消该类型，可叠加多个（多选）
+   *   - 全部取消后自动恢复全部，避免时间轴空白
+   */
+  function onLegendClick(e) {
+    const btn = e.target.closest ? e.target.closest(".tl-legend-item") : null;
+    if (!btn) return;
+    const t = btn.dataset.type;
+    if (t === "*") {
+      activeTypes = new Set(TYPE_ORDER);
+    } else if (activeTypes.size === TYPE_ORDER.length) {
+      activeTypes = new Set([t]); // 全选态下点某类型 = 只看它
+    } else if (activeTypes.has(t)) {
+      activeTypes.delete(t);
+      if (activeTypes.size === 0) activeTypes = new Set(TYPE_ORDER); // 全不选 → 恢复全部
+    } else {
+      activeTypes.add(t); // 叠加勾选（多选）
+    }
+    syncLegendState();
+    updateSubtitle();
+    rebuildContent();
   }
 
   /* ---------- 提示 ---------- */
@@ -300,11 +362,11 @@
     head.textContent = (ev.event_year || "?") + " · " + (ev.school_name || "");
     tipEl.appendChild(head);
 
-    const cat = TYPE_CAT[ev.event_type] || { cat: "other", label: "其它" };
+    const meta = EVENT_TYPE[ev.event_type] || { label: "其它", color: "#7d8895" };
     const tag = document.createElement("span");
     tag.className = "tl-tip-tag";
-    tag.textContent = cat.label;
-    tag.style.background = CAT_COLOR[cat.cat];
+    tag.textContent = meta.label;
+    tag.style.background = meta.color;
     tipEl.appendChild(tag);
 
     const body = document.createElement("p");
@@ -389,10 +451,13 @@
       eventsStore = events;
 
       buildLegend();
+      const leg = document.getElementById("tl-legend");
+      if (!leg.dataset.bound) { leg.addEventListener("click", onLegendClick); leg.dataset.bound = "1"; } // 图例筛选（委托，一次）
       rebuildContent();
       applyTransform();
       syncPausedBadge();
-      subEl.textContent = "全部 " + events.length + " 条校史事件 · 悬停查看 · 拖拽平移 / 滚轮或按钮缩放 · 自动滚动";
+      updateSubtitle();
+      subEl.hidden = false;   /* 加载完成才显示副标题；加载期间仅保留居中的 tl-loadbar */
       loadbarEl.hidden = true;
 
       last = null;

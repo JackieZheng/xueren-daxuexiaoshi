@@ -4,8 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <title>中国高校发展史 · 数据概览 Ver:1.0.9</title>
-    <link rel="stylesheet" href="./styles.css?v=1.0.9" />
+    <title>中国高校发展史 · 数据概览 Ver:1.0.10</title>
+    <link rel="stylesheet" href="./styles.css?v=1.0.10" />
   </head>
   <body>
     <header class="site-header">
@@ -32,7 +32,8 @@
         <div class="tl-head">
           <div class="tl-title-wrap">
             <h2 class="tl-title">校史事件分布 · 横向时间轴</h2>
-            <span class="tl-sub" id="tl-sub">正在加载校史事件…</span>
+            <!-- 初始隐藏：加载期间只保留时间轴容器内居中的 tl-loadbar（避免两处重复 loading）；加载完成后由 timeline.js 填充并显示 -->
+            <span class="tl-sub" id="tl-sub" hidden></span>
           </div>
           <div class="tl-controls">
             <span class="tl-mode-label">形态</span>
@@ -95,7 +96,7 @@
       </section>
     </main>
 
-    <script src="./timeline.js?v=1.0.9"></script>
-    <script src="./app.js?v=1.0.9"></script>
+    <script src="./timeline.js?v=1.0.10"></script>
+    <script src="./app.js?v=1.0.10"></script>
   </body>
 </html>
