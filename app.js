@@ -1,6 +1,6 @@
 /* 中国高校发展史 · 概览首页（纯静态 · 零依赖）
  * 手写墨卡托投影 + SVG 路径生成，不使用 d3 / React / 任何构建链。
- * 数据源：./data/universities.json、./data/provinces.json、./data/summary.json
+ * 数据源：./data/universities.json、./data/provinces.json；总览数字已内联于 index.html
  * （由 scripts/build_site_data.py 生成，底图 GCJ-02，仅作投影展示）
  */
 "use strict";
@@ -226,7 +226,54 @@ function visibleUnis() {
 }
 
 /* ============================ 地图 ============================ */
+/* 省级底图懒加载：首屏不请求 provinces.json，地图进入视口前 300px 或 6s 兜底后再取 */
+let provincesStarted = false;
+function scheduleProvinces() {
+  if (provincesStarted || state.provinces.length) return;
+  const wrap = document.querySelector(".map-wrap");
+  const loadingEl = document.getElementById("map-loading");
+  const start = () => {
+    if (provincesStarted) return;
+    provincesStarted = true;
+    if (loadingEl) loadingEl.hidden = false;
+    fetch("./data/provinces.json" + DATA_CACHE)
+      .then((r) => {
+        if (!r.ok) throw new Error(`provinces.json (${r.status})`);
+        return r.json();
+      })
+      .then((pFile) => {
+        state.provinces = pFile.provinces;
+        // 投影一次性构建：以高度 H=620 为基准，把画布宽度收窄到刚好包住中国（消除两侧留白）
+        const fit = fitMercator(state.provinces, H, 10);
+        state.proj = fit.project;
+        state.vb = { w: fit.contentWidth, h: fit.height };
+        document.getElementById("map").setAttribute("viewBox", `0 0 ${fit.contentWidth} ${fit.height}`);
+        applyZoom();
+        renderMap();
+        if (loadingEl) loadingEl.hidden = true;
+      })
+      .catch((e) => {
+        if (loadingEl) {
+          loadingEl.hidden = false;
+          loadingEl.textContent = "地图底图加载失败：" + String(e);
+        }
+      });
+  };
+  if ("IntersectionObserver" in window && wrap) {
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((en) => en.isIntersecting)) {
+        io.disconnect();
+        start();
+      }
+    }, { rootMargin: "300px 0px" });
+    io.observe(wrap);
+  }
+  // 兜底：即使用户一直停留顶部，空闲后仍补齐底图，不影响首屏可交互
+  setTimeout(start, 6000);
+}
+
 function renderMap() {
+  if (!state.proj) return; // 底图未就绪时先跳过，加载完成后统一渲染
   const svg = document.getElementById("map");
   svg.textContent = "";
   const proj = state.proj;
@@ -279,10 +326,8 @@ function renderMap() {
     c.addEventListener("mousemove", (e) => moveTip(e, u));
     c.addEventListener("mouseenter", (e) => moveTip(e, u));
     c.addEventListener("mouseleave", () => hideTip());
-    c.addEventListener("click", (e) => {
-      e.stopPropagation();
-      selectUni(u);
-    });
+    // 不在气泡上绑 click：地图 pointerdown 会 setPointerCapture，click 的 target 会被重定向到 <svg>，
+    // 气泡自身的 click 收不到；选中逻辑统一在 pointerup 里按 pointerdown 命中元素判定
     uniLayer.appendChild(c);
   }
   zoomLayer.appendChild(uniLayer);
@@ -489,31 +534,29 @@ async function boot() {
   const errorbar = document.getElementById("errorbar");
   loadbar.hidden = false;
   try {
-    const [uFile, pFile, s] = await Promise.all([
-      fetch("./data/universities.json" + DATA_CACHE).then((r) => {
-        if (!r.ok) throw new Error(`universities.json (${r.status})`);
-        return r.json();
-      }),
-      fetch("./data/provinces.json" + DATA_CACHE).then((r) => {
-        if (!r.ok) throw new Error(`provinces.json (${r.status})`);
-        return r.json();
-      }),
-      fetch("./data/summary.json" + DATA_CACHE).then((r) => {
+    // 首屏只等 universities.json（14KB gz）；summary 内联、provinces 延后加载
+    const uFile = await fetch("./data/universities.json" + DATA_CACHE).then((r) => {
+      if (!r.ok) throw new Error(`universities.json (${r.status})`);
+      return r.json();
+    });
+    let s = null;
+    try {
+      const inline = document.getElementById("summary-data");
+      if (inline) s = JSON.parse(inline.textContent);
+    } catch (err) {
+      s = null;
+    }
+    if (!s) {
+      s = await fetch("./data/summary.json" + DATA_CACHE).then((r) => {
         if (!r.ok) throw new Error(`summary.json (${r.status})`);
         return r.json();
-      }),
-    ]);
+      });
+    }
     state.unis = uFile.universities;
-    state.provinces = pFile.provinces;
     state.summary = s;
     loadbar.hidden = true;
 
-    // 投影一次性构建：以高度 H=620 为基准，把画布宽度收窄到刚好包住中国（消除两侧留白）
-    const fit = fitMercator(state.provinces, H, 10);
-    state.proj = fit.project;
-    state.vb = { w: fit.contentWidth, h: fit.height };
     const map = document.getElementById("map");
-    map.setAttribute("viewBox", `0 0 ${fit.contentWidth} ${fit.height}`);
 
     // 预建悬浮提示元素
     const wrap = document.querySelector(".map-wrap");
@@ -547,6 +590,7 @@ async function boot() {
     let lastPt = null;
     let suppressClick = false;
     let downAt = null;   // pointerdown 起点 {x,y,t}（触屏双击复位检测）
+    let downDot = null;  // pointerdown 命中的院校气泡（pointer capture 会让 click 丢失 target，故在 pointerup 判定）
     let lastTapAt = 0;
     map.addEventListener("pointerdown", (e) => {
       if (e.pointerType === "mouse" && e.button !== 0) return;
@@ -554,6 +598,7 @@ async function boot() {
       moved = false;
       dragStart = [e.clientX, e.clientY];
       downAt = { x: e.clientX, y: e.clientY, t: Date.now() };
+      downDot = e.target && e.target.closest ? e.target.closest(".uni-dot") : null;
       lastPt = clientToSvg(e.clientX, e.clientY);
       map.classList.add("dragging");
       try { map.setPointerCapture(e.pointerId); } catch (err) {}
@@ -573,6 +618,23 @@ async function boot() {
       if (!dragging) return;
       dragging = false;
       map.classList.remove("dragging");
+      // 点中院校气泡（未拖动）→ 选中该院校。click 的 target 会被 pointer capture 重定向到 <svg>，
+      // 因此在 pointerup 里用 pointerdown 记录的命中气泡判定，并抑制随后的 svg click（否则会清空选中）
+      if (!moved && downDot) {
+        const name = downDot.getAttribute("data-name");
+        const u = state.unis.find((x) => x.name_zh === name);
+        downDot = null;
+        downAt = null;
+        if (u) {
+          selectUni(u);
+          suppressClick = true;
+          setTimeout(() => {
+            suppressClick = false;
+          }, 0);
+          lastTapAt = 0;
+          return;
+        }
+      }
       // 触屏双击复位（两次轻点间隔 < 320ms 且未拖动）
       if (!moved && downAt && e.pointerType === "touch") {
         const dt = Date.now() - downAt.t;
@@ -587,6 +649,7 @@ async function boot() {
         }
       }
       downAt = null;
+      downDot = null;
       if (moved) {
         suppressClick = true;
         setTimeout(() => {
@@ -599,6 +662,7 @@ async function boot() {
       dragging = false;
       map.classList.remove("dragging");
       downAt = null;
+      downDot = null;
     });
     document.addEventListener(
       "click",
@@ -637,8 +701,9 @@ async function boot() {
     renderCards();
     renderFilters();
     renderDetail();
-    renderMap();
     renderHint();
+    // 省级底图（1.07MB / 380KB gz）按需加载：地图接近视口时再请求，不占用首屏连接
+    scheduleProvinces();
   } catch (e) {
     loadbar.hidden = true;
     errorbar.hidden = false;
