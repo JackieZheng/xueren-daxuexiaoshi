@@ -250,24 +250,34 @@ function renderHero() {
   }
   if (military) badges.appendChild(el("span", "sch-warn", "军队院校"));
   head.appendChild(badges);
-  // 定位到高校地图项目对应页面（ditu.admans.cn/?q=院校名称），悬停提示「在地图上查看位置」
+  // 外链操作区：地图定位 + 高报笔记院校介绍，统一为「图标 + 文字」按钮
+  // （横向空间不足时由 CSS @container 隐藏文字、只留图标）
+  const actions = el("div", "sch-actions");
+  // 定位到高校地图项目对应页面（ditu.admans.cn/?q=院校名称）
   const mapBtn = el("a", "sch-map-btn");
   mapBtn.href = dituMapUrl(u.name_zh);
   mapBtn.target = "_blank";
   mapBtn.rel = "noopener";
   mapBtn.setAttribute("aria-label", "在地图上查看位置");
   mapBtn.innerHTML =
-    '<span class="sch-map-tip">在地图上查看位置</span>' +
     '<svg viewBox="0 0 24 24" aria-hidden="true">' +
     '<path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" fill="currentColor"/>' +
-    '<circle cx="12" cy="9" r="2.6" fill="#fff"/></svg>';
-  head.appendChild(mapBtn);
+    '<circle cx="12" cy="9" r="2.6" fill="#fff"/></svg>' +
+    '<span class="sch-btn-txt">在地图上查看位置</span>';
+  actions.appendChild(mapBtn);
   // 跳转高报笔记院校介绍（zhibei.admans.cn）；映射缺失回退 #part_school 院校总览
-  const detail = el("a", "sch-detail-btn", "点击看院校详细信息");
+  const detail = el("a", "sch-detail-btn");
   detail.href = findZhibeiAnchor(u.name_zh);
   detail.target = "_blank";
   detail.rel = "noopener";
-  head.appendChild(detail);
+  detail.setAttribute("aria-label", "查看院校详细介绍");
+  detail.innerHTML =
+    '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/>' +
+    '<path d="M14 3v6h6"/></svg>' +
+    '<span class="sch-btn-txt">点击看院校详细信息</span>';
+  actions.appendChild(detail);
+  head.appendChild(actions);
   hero.appendChild(head);
 
   const meta = el("dl", "sch-meta");

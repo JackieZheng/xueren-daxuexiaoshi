@@ -70,15 +70,22 @@ main.wrap { padding-top: 20px; padding-bottom: 40px; }
   background: var(--card); border: 1px solid var(--line); border-radius: 12px;
   padding: 12px 16px; margin-bottom: 14px;
 }
+/* 统一标签标准：层次胶囊 / 图例胶囊 / 分段与播放按钮共用同一高度与字号，避免大小不一 */
+:root {
+  --tag-h: 30px;
+  --tag-fs: 12px;
+  --tag-px: 10px;
+}
 .filters { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.filters-label { font-size: 13px; color: var(--ink-3); margin-right: 2px; }
+.filters-label { font-size: var(--tag-fs); color: var(--ink-3); margin-right: 2px; }
 .chip {
   display: inline-flex; align-items: center; gap: 6px;
+  height: var(--tag-h); min-height: var(--tag-h); line-height: 1;
   border: 1px solid var(--line); background: #fff; border-radius: 999px;
-  padding: 6px 12px; font-size: 13px; cursor: pointer; color: var(--ink-2);
-  transition: all .15s ease; user-select: none;
+  padding: 0 var(--tag-px); font-size: var(--tag-fs); cursor: pointer; color: var(--ink-2);
+  transition: all .15s ease; user-select: none; white-space: nowrap;
 }
-.chip i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.chip i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: 0 0 auto; }
 .chip em { font-style: normal; color: var(--ink-3); }
 .chip.on { background: #f3ede9; border-color: var(--brand); color: var(--ink); font-weight: 600; }
 .chip:not(.on) { opacity: 0.65; }
@@ -218,6 +225,20 @@ main.wrap { padding-top: 20px; padding-bottom: 40px; }
   .map-legend { position: static; max-width: 100%; margin: 8px; }
   .wrap, .site-header { padding-left: 18px; padding-right: 18px; }
   #search { min-width: 0; flex: 1 1 auto; }
+  /* H1 标题不换行：移动端按视口等比缩放并留足右侧余量（右边距 ≥ 左边距），三页统一 */
+  .site-header h1 { white-space: nowrap; font-size: clamp(16px, 6.3vw, 28px); letter-spacing: .5px; }
+  .site-nav { flex-wrap: wrap; gap: 8px; } /* 紧凑间距，常规宽度保持单行；极窄屏才折行防撑出 */
+  .nav-back { font-size: 12px; padding: 4px 9px; white-space: nowrap; }
+  .nav-title { font-size: 12px; letter-spacing: 0; white-space: nowrap; }
+  /* 层次筛选胶囊：单行横向滚动（「层次」标签固定），不再折 3 行占空间 */
+  .filters {
+    flex: 1 1 100%; flex-wrap: nowrap; overflow-x: auto;
+    -webkit-overflow-scrolling: touch; touch-action: pan-x;
+    scrollbar-width: none; padding-bottom: 4px;
+  }
+  .filters::-webkit-scrollbar { display: none; }
+  .filters-label { flex: 0 0 auto; } /* 不吸顶：随胶囊一起横向滚动，避免遮挡首个胶囊 */
+  .filters .chip { flex: 0 0 auto; white-space: nowrap; }
 }
 
 /* ---------- 校史事件 · 横向时间轴 ---------- */
@@ -232,35 +253,53 @@ main.wrap { padding-top: 20px; padding-bottom: 40px; }
 .tl-title { margin: 0; font-size: 17px; color: var(--ink); }
 .tl-sub { font-size: 12px; color: var(--ink-3); margin-top: 2px; display: block; }
 .tl-controls { display: flex; align-items: center; gap: 10px; }
-.tl-mode-label { font-size: 12px; color: var(--ink-3); }
+.tl-mode-label { font-size: 12px; color: var(--ink-3); white-space: nowrap; flex: 0 0 auto; }
 .tl-seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
 .tl-seg button {
-  border: 0; background: #fff; color: var(--ink-2); font-size: 12px;
-  padding: 5px 14px; cursor: pointer; transition: all .15s ease;
+  height: var(--tag-h); min-height: var(--tag-h); line-height: 1;
+  border: 0; background: #fff; color: var(--ink-2); font-size: var(--tag-fs);
+  padding: 0 12px; cursor: pointer; transition: all .15s ease;
 }
 .tl-seg button.on { background: var(--brand); color: #fff; font-weight: 600; }
 .tl-status {
-  font-size: 12px; color: #1f8a70; border: 1px solid rgba(31,138,112,0.5);
-  background: rgba(31,138,112,0.08); border-radius: 999px; padding: 2px 10px;
+  height: var(--tag-h); min-height: var(--tag-h); line-height: 1;
+  font-size: var(--tag-fs); color: #1f8a70; border: 1px solid rgba(31,138,112,0.5);
+  background: rgba(31,138,112,0.08); border-radius: 999px; padding: 0 var(--tag-px);
+  /* 播放 / 暂停 开关：可点击（鼠标 + 触屏），图标随状态切换 */
+  display: inline-flex; align-items: center; gap: 5px;
+  font-family: inherit; font-weight: 500; line-height: 1; cursor: pointer;
+  transition: all .15s ease; -webkit-tap-highlight-color: transparent;
 }
+.tl-status svg { display: block; flex: 0 0 auto; }
+.tl-status:hover { border-color: #1f8a70; background: rgba(31,138,112,0.14); }
+.tl-status:active { transform: scale(.96); }
+.tl-status:focus-visible { outline: 2px solid #1f8a70; outline-offset: 2px; }
 .tl-status.paused {
   color: var(--brand); border: 1px dashed var(--brand); background: rgba(176,58,46,0.06);
 }
-.tl-legend { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 6px; }
+.tl-status.paused:hover { background: rgba(176,58,46,0.12); }
+.tl-legend {
+  display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 8px;
+  padding-bottom: 8px; border-bottom: 1px solid var(--line); /* 功能区与可视化区分隔线 */
+}
 .tl-legend-item {
-  display: inline-flex; align-items: center; gap: 5px; font-size: 12px;
-  color: var(--ink-2); background: #fff; border: 1px solid var(--line);
-  border-radius: 999px; padding: 3px 10px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 5px;
+  height: var(--tag-h); min-height: var(--tag-h); line-height: 1;
+  font-size: var(--tag-fs); color: var(--ink-2); background: #fff; border: 1px solid var(--line);
+  border-radius: 999px; padding: 0 var(--tag-px); cursor: pointer;
   transition: all .15s ease;
 }
 .tl-legend-item:hover { border-color: var(--brand); }
-.tl-legend-item i { width: 9px; height: 9px; border-radius: 50%; }
+.tl-legend-item i { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; }
 .tl-legend-item .tl-legend-dot.all {
   background: transparent; border: 2px solid var(--ink-3); width: 7px; height: 7px;
 }
 .tl-legend-item.on { border-color: var(--brand); background: rgba(176,58,46,0.06); font-weight: 600; }
 .tl-legend-item:not(.on) { opacity: .5; }
-.tl-viewport { position: relative; height: 320px; cursor: grab; touch-action: pan-y; }
+.tl-viewport {
+  position: relative; height: 320px; cursor: grab; touch-action: pan-y;
+  background: #faf8f5; border-radius: 10px; /* 可视化区浅色底，与功能区明确区分 */
+}
 .tl-viewport.dragging { cursor: grabbing; user-select: none; }
 .tl-clip { position: absolute; inset: 0; overflow: hidden; }
 .tl-track {
@@ -269,7 +308,7 @@ main.wrap { padding-top: 20px; padding-bottom: 40px; }
 }
 .tl-zoom { display: inline-flex; align-items: center; gap: 6px; }
 .tl-zoom button {
-  width: 26px; height: 26px; border: 1px solid var(--line); background: #fff;
+  width: var(--tag-h); height: var(--tag-h); border: 1px solid var(--line); background: #fff;
   color: var(--ink-2); border-radius: 8px; font-size: 14px; line-height: 1;
   cursor: pointer; transition: all .15s ease;
 }
@@ -294,12 +333,32 @@ main.wrap { padding-top: 20px; padding-bottom: 40px; }
 }
 .tl-tip-body { margin: 2px 0 0; opacity: .92; }
 .tl-loadbar {
-  margin-top: 8px; text-align: center; color: var(--ink-3);
-  font-size: 12px; padding: 20px 0;
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  text-align: center; color: var(--ink-3); font-size: 12px; pointer-events: none;
 }
+.tl-loadbar[hidden] { display: none; }
 .tl-loadbar.err { color: var(--brand); }
 
 @media (max-width: 720px) {
   .tl-viewport { height: 240px; }
   .timeline-section { padding: 14px 14px 10px; }
+  /* 头部纵向堆叠：标题上、控件下；控件与图例各占一行、单行横向排布 */
+  .tl-head { flex-direction: column; align-items: stretch; gap: 8px; }
+  .tl-mode-label { display: none; } /* 移动端省略「形态」字样，给控件让出单行空间 */
+  .tl-controls { flex-wrap: nowrap; justify-content: flex-start; gap: 6px; }
+  /* 控件尺寸统一走 --tag-h / --tag-fs 标准，移动端仅收紧间距 */
+  .tl-seg button { font-weight: 500; }
+  .tl-seg button.on { font-weight: 600; }
+  .tl-zoom { gap: 4px; }
+  .tl-zoom-scale { min-width: 36px; font-size: var(--tag-fs); }
+  /* 图例改成单行横向滚动：14 个类型不再折成 5 行占满屏幕（横向原生滑动，无需 JS） */
+  .tl-legend {
+    flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch;
+    touch-action: pan-x; scrollbar-width: none; padding-bottom: 4px; margin: 10px 0 6px;
+  }
+  .tl-legend::-webkit-scrollbar { display: none; }
+  .tl-legend-item { flex: 0 0 auto; }
+  .tl-sub { line-height: 1.6; }
+  /* 下拉选择器：可点且与标签视觉一致 */
+  .metric select { min-height: var(--tag-h); }
 }

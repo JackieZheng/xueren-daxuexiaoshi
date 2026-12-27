@@ -4,8 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <title>中国高校发展史 · 数据概览 Ver:1.0.10</title>
-    <link rel="stylesheet" href="./styles.css?v=1.0.10" />
+    <title>中国高校发展史 · 数据概览 Ver:1.0.11</title>
+    <link rel="stylesheet" href="./styles.css?v=1.0.11" />
   </head>
   <body>
     <header class="site-header">
@@ -46,7 +46,7 @@
               <span class="tl-zoom-scale" id="tl-zoom-scale">100%</span>
               <button type="button" id="tl-zoom-in" title="放大">＋</button>
             </div>
-            <span class="tl-status" id="tl-paused">播放中</span>
+            <button type="button" class="tl-status" id="tl-paused" title="点击 播放 / 暂停 时间轴自动滚动">播放中</button>
           </div>
         </div>
         <div class="tl-legend" id="tl-legend"></div>
@@ -54,9 +54,9 @@
           <div class="tl-clip" id="tl-clip">
             <div class="tl-track" id="tl-track"></div>
           </div>
+          <div class="tl-loadbar" id="tl-loadbar">正在加载校史事件…</div>
           <div class="tl-tip" id="tl-tip" hidden></div>
         </div>
-        <div class="tl-loadbar" id="tl-loadbar">正在加载校史事件…</div>
       </section>
 
       <section class="cards" id="cards"></section>
@@ -96,7 +96,7 @@
       </section>
     </main>
 
-    <script src="./timeline.js?v=1.0.10"></script>
-    <script src="./app.js?v=1.0.10"></script>
+    <script src="./timeline.js?v=1.0.11"></script>
+    <script src="./app.js?v=1.0.11"></script>
   </body>
 </html>

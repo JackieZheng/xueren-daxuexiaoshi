@@ -95,4 +95,18 @@
   .era-col { flex: 0 0 300px; width: 300px; }
   .wc-search input { min-width: 180px; margin-left: 0; width: 100%; }
   .wc-search { flex: 1 1 100%; }
+  /* 14 个事件类型胶囊改单行横向滚动：限制 min-width:0，避免撑破卡片溢出到页面右侧 */
+  .wc-group { gap: 8px; min-width: 0; width: 100%; }
+  #type-chips {
+    flex: 1 1 auto; width: 100%; min-width: 0;
+    flex-wrap: nowrap; overflow-x: auto;
+    -webkit-overflow-scrolling: touch; touch-action: pan-x;
+    scrollbar-width: none; padding-bottom: 4px; gap: 8px;
+  }
+  #type-chips::-webkit-scrollbar { display: none; }
+  #type-chips .chip { flex: 0 0 auto; }
+  .wc-chips { gap: 8px; row-gap: 8px; }
+  /* 胶囊尺寸统一走 styles.css 的 --tag-h / --tag-fs / --tag-px 标准 */
+  .wall-legend { row-gap: 8px; }
+  .wc-sep { display: none; }
 }

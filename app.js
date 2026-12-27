@@ -540,20 +540,25 @@ async function boot() {
     );
 
     // 拖拽平移（位移 >4px 判定为拖拽，抑制随后的 click，避免误选中/误清除）
+    // Pointer Events 统一鼠标与触屏（CSS .china-map{touch-action:none} 已交 JS 处理手势）
     let dragging = false;
     let moved = false;
     let dragStart = null;
     let lastPt = null;
     let suppressClick = false;
-    map.addEventListener("mousedown", (e) => {
-      if (e.button !== 0) return;
+    let downAt = null;   // pointerdown 起点 {x,y,t}（触屏双击复位检测）
+    let lastTapAt = 0;
+    map.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
       dragging = true;
       moved = false;
       dragStart = [e.clientX, e.clientY];
+      downAt = { x: e.clientX, y: e.clientY, t: Date.now() };
       lastPt = clientToSvg(e.clientX, e.clientY);
       map.classList.add("dragging");
+      try { map.setPointerCapture(e.pointerId); } catch (err) {}
     });
-    document.addEventListener("mousemove", (e) => {
+    map.addEventListener("pointermove", (e) => {
       if (!dragging) return;
       const pt = clientToSvg(e.clientX, e.clientY);
       const dx = pt[0] - lastPt[0];
@@ -564,16 +569,36 @@ async function boot() {
       lastPt = pt;
       applyZoom();
     });
-    document.addEventListener("mouseup", () => {
+    function endMapPointer(e) {
       if (!dragging) return;
       dragging = false;
       map.classList.remove("dragging");
+      // 触屏双击复位（两次轻点间隔 < 320ms 且未拖动）
+      if (!moved && downAt && e.pointerType === "touch") {
+        const dt = Date.now() - downAt.t;
+        const distPx = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y);
+        if (dt < 500 && distPx < 8) {
+          if (Date.now() - lastTapAt < 320) {
+            resetZoom();
+            lastTapAt = 0;
+          } else {
+            lastTapAt = Date.now();
+          }
+        }
+      }
+      downAt = null;
       if (moved) {
         suppressClick = true;
         setTimeout(() => {
           suppressClick = false;
         }, 0);
       }
+    }
+    map.addEventListener("pointerup", endMapPointer);
+    map.addEventListener("pointercancel", () => {
+      dragging = false;
+      map.classList.remove("dragging");
+      downAt = null;
     });
     document.addEventListener(
       "click",
@@ -587,8 +612,9 @@ async function boot() {
       true
     );
 
-    // 双击重置视图
+    // 双击重置视图（触屏的双击已在上面的轻点逻辑中处理，避免合成 dblclick 干扰 tap 选中）
     map.addEventListener("dblclick", (e) => {
+      if (!window.matchMedia("(hover: hover)").matches) return;
       e.preventDefault();
       resetZoom();
     });

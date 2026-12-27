@@ -261,6 +261,20 @@
   let last = null;
   let paused = false;
   let dragging = false;
+  /* ---------- 输入能力检测：触屏 / 鼠标（移动端适配） ----------
+   * CAN_HOVER：支持悬停（鼠标/触控板）→ 用 hover 显示气泡提示；
+   * IS_TOUCH ：触屏（粗指针）→ 用 tap 显示气泡、拖拽平移、双指捏合缩放、双击复位。
+   */
+  const CAN_HOVER = window.matchMedia("(hover: hover)").matches;
+  const IS_TOUCH = window.matchMedia("(pointer: coarse)").matches || !CAN_HOVER;
+  let lastTapAt = 0;        // 上次 tap 时刻（触屏双击复位检测）
+  let tapPoint = null;      // 当前 tap 起点 {x,y,t}
+  let tapDownEl = null;     // pointerdown 时命中的元素（setPointerCapture 会把 target 重定向，需记住）
+  let resumeTimer = 0;      // 触屏松手后自动恢复滚动计时
+  const touches = new Map(); // pointerId -> {x,y}（双指捏合跟踪）
+  let pinching = false;     // 双指捏合中
+  let pinchStartDist = 0;   // 捏合初始两指距离
+  let pinchStartZoom = 1;   // 捏合初始 zoom
   let dragStartX = 0;
   let dragStartY = 0;
   let dragStartOffset = 0;
@@ -308,11 +322,15 @@
     });
   }
 
-  /* ---------- 副标题：同步筛选状态（支持多选） ---------- */
+  /* ---------- 副标题：同步筛选状态（支持多选，文案按设备适配） ---------- */
   function updateSubtitle() {
     if (!subEl) return;
     if (activeTypes.size === TYPE_ORDER.length) {
-      subEl.textContent = "全部 " + eventsStore.length + " 条校史事件 · 点下方类型可多选筛选 · 悬停查看 · 拖拽平移 / 滚轮或按钮缩放 · 自动滚动";
+      const base = "全部 " + eventsStore.length + " 条校史事件 · 点下方类型可多选筛选 · ";
+      const tail = IS_TOUCH
+        ? "点气泡看详情 · 拖动平移 · 双指或按钮缩放 · 自动滚动"
+        : "悬停查看 · 拖拽平移 / 滚轮或按钮缩放 · 自动滚动";
+      subEl.textContent = base + tail;
       return;
     }
     const n = activeTypes.size;
@@ -401,10 +419,14 @@
     if (zoomScaleEl) zoomScaleEl.textContent = Math.round(zoom * 100) + "%";
   }
 
-  /* ---------- 状态徽标：常显「播放中 / 已暂停」 ---------- */
+  /* ---------- 状态徽标：常显「播放中 / 已暂停」，点击切换自动滚动 ---------- */
+  const PLAY_ICO  = '<svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M3.2 1.6v8.8L10.4 6z" fill="currentColor"/></svg>';
+  const PAUSE_ICO = '<svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><rect x="2.3" y="1.6" width="2.6" height="8.8" rx="1" fill="currentColor"/><rect x="7.1" y="1.6" width="2.6" height="8.8" rx="1" fill="currentColor"/></svg>';
   function syncPausedBadge() {
     pausedEl.classList.toggle("paused", paused);
-    pausedEl.textContent = paused ? "已暂停" : "播放中";
+    pausedEl.setAttribute("aria-pressed", String(paused));
+    // 图标展示「点击后会执行的动作」：播放中→显示暂停键；已暂停→显示播放键
+    pausedEl.innerHTML = (paused ? PLAY_ICO : PAUSE_ICO) + "<span>" + (paused ? "已暂停" : "播放中") + "</span>";
   }
 
   /* ---------- 滚动（无限循环） ---------- */
@@ -468,31 +490,68 @@
     }
   }
 
-  /* ---------- 交互：悬停提示 / 暂停恢复 / 形态切换 ---------- */
-  viewportEl.addEventListener("mouseover", function (e) {
-    const t = e.target;
-    const b = t && t.closest ? t.closest(".tl-bubble") : null;
-    if (b) showTip(b);
-  });
-  viewportEl.addEventListener("mouseout", function (e) {
-    const t = e.target;
-    const b = t && t.closest ? t.closest(".tl-bubble") : null;
-    if (b) hideTip();
-  });
-  viewportEl.addEventListener("mouseenter", function () {
-    paused = true;
-    syncPausedBadge();
-  });
-  viewportEl.addEventListener("mouseleave", function () {
-    paused = false;
-    syncPausedBadge();
-    hideTip();
-  });
+  /* ---------- 交互：悬停提示 / 暂停恢复 / 形态切换（Pointer Events，触屏+鼠标） ---------- */
+  // 悬停提示仅对支持 hover 的设备（鼠标/触控板）；触屏用 tap 显示气泡
+  if (CAN_HOVER) {
+    viewportEl.addEventListener("mouseover", function (e) {
+      const t = e.target;
+      const b = t && t.closest ? t.closest(".tl-bubble") : null;
+      if (b) showTip(b);
+    });
+    viewportEl.addEventListener("mouseout", function (e) {
+      const t = e.target;
+      const b = t && t.closest ? t.closest(".tl-bubble") : null;
+      if (b) hideTip();
+    });
+    viewportEl.addEventListener("mouseenter", function () {
+      paused = true;
+      syncPausedBadge();
+    });
+    viewportEl.addEventListener("mouseleave", function () {
+      paused = false;
+      syncPausedBadge();
+      hideTip();
+    });
+  }
 
-  /* ---------- 拖动（左右平移 + 上下平移） ---------- */
-  viewportEl.addEventListener("mousedown", function (e) {
-    if (e.button !== 0) return;
+  /* ---------- 拖动 / tap / 捏合：Pointer Events（统一触屏与鼠标） ----------
+   * 触屏交互约定（配合 CSS touch-action: pan-y）：
+   *   - 横向拖动 = 平移时间轴；纵向拖动 = 交给浏览器滚动页面（pointercancel 触发）
+   *   - 轻点气泡 = 显示事件详情（并暂停）；轻点空白 = 收起详情
+   *   - 双击 = 复位（100% + 纵向居中）；双指捏合 = 缩放
+   *   - 松手后 2.5s 自动恢复滚动（若未在查看详情）
+   */
+  function twoTouchDist() {
+    const arr = [...touches.values()];
+    return arr.length >= 2 ? Math.hypot(arr[0].x - arr[1].x, arr[0].y - arr[1].y) : 0;
+  }
+  function scheduleResume() {
+    clearTimeout(resumeTimer);
+    resumeTimer = setTimeout(function () {
+      if (tipEl.hidden) {
+        paused = false;
+        syncPausedBadge();
+      }
+    }, 2500);
+  }
+  viewportEl.addEventListener("pointerdown", function (e) {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    // 触屏：双指落下 → 进入捏合缩放模式
+    if (e.pointerType === "touch") {
+      touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (touches.size === 2) {
+        pinching = true;
+        dragging = false;
+        pinchStartDist = twoTouchDist();
+        pinchStartZoom = zoom;
+        viewportEl.classList.remove("dragging");
+        hideTip();
+        return;
+      }
+    }
     dragging = true;
+    tapPoint = { x: e.clientX, y: e.clientY, t: Date.now() };
+    tapDownEl = e.target;
     dragStartX = e.clientX;
     dragStartY = e.clientY;
     dragStartOffset = offset;
@@ -501,9 +560,24 @@
     syncPausedBadge();
     viewportEl.classList.add("dragging");
     hideTip();
-    e.preventDefault();
+    try { viewportEl.setPointerCapture(e.pointerId); } catch (err) {}
+    if (e.cancelable) e.preventDefault();
   });
-  document.addEventListener("mousemove", function (e) {
+  viewportEl.addEventListener("pointermove", function (e) {
+    // 触屏：更新触点位置；捏合中则缩放
+    if (e.pointerType === "touch" && touches.has(e.pointerId)) {
+      touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pinching) {
+        const d = twoTouchDist();
+        if (d > 0 && pinchStartDist > 0) {
+          let z = pinchStartZoom * (d / pinchStartDist);
+          z = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, z));
+          zoom = z;
+          applyTransform();
+        }
+        return;
+      }
+    }
     if (!dragging) return;
     const dx = e.clientX - dragStartX;
     const dy = e.clientY - dragStartY;
@@ -512,32 +586,87 @@
     panY = dragStartPanY + dy; // 纵向平移（applyTransform 内钳制）
     applyTransform();
   });
-  document.addEventListener("mouseup", function () {
+  function endPointer(e) {
+    // 触屏：移除触点；捏合结束则恢复滚动计时
+    if (e.pointerType === "touch") {
+      touches.delete(e.pointerId);
+      if (pinching && touches.size < 2) {
+        pinching = false;
+        scheduleResume();
+        return;
+      }
+    }
     if (!dragging) return;
     dragging = false;
     viewportEl.classList.remove("dragging");
-    // 松开后：指针仍在视口内则保持暂停（便于查看），否则恢复自动滚动
-    if (!viewportEl.matches(":hover")) {
+    // 触屏 tap 判定：位移小、时间短 → 视为点击（气泡显示详情 / 空白收起）
+    if (tapPoint && IS_TOUCH && e.pointerType === "touch") {
+      const dt = Date.now() - tapPoint.t;
+      const distPx = Math.hypot(e.clientX - tapPoint.x, e.clientY - tapPoint.y);
+      if (dt < 500 && distPx < 8) {
+        // 双击复位（两次轻点间隔 < 320ms）
+        if (Date.now() - lastTapAt < 320) {
+          zoom = 1;
+          panY = 0;
+          applyTransform();
+          hideTip();
+          lastTapAt = 0;
+          return;
+        }
+        lastTapAt = Date.now();
+        const b = tapDownEl && tapDownEl.closest ? tapDownEl.closest(".tl-bubble") : null;
+        if (b) {
+          showTip(b);
+          paused = true;
+          syncPausedBadge();
+        } else {
+          hideTip();
+        }
+      }
+    }
+    // 松手后恢复自动滚动：触屏延迟 2.5s；鼠标指针仍在视口内则保持暂停（便于查看）
+    if (IS_TOUCH) {
+      scheduleResume();
+    } else if (!viewportEl.matches(":hover")) {
       paused = false;
       syncPausedBadge();
     }
+  }
+  viewportEl.addEventListener("pointerup", endPointer);
+  viewportEl.addEventListener("pointercancel", function (e) {
+    if (e.pointerType === "touch") touches.delete(e.pointerId);
+    dragging = false;
+    pinching = false;
+    viewportEl.classList.remove("dragging");
+    tapPoint = null;
   });
 
-  /* ---------- 双击：恢复默认（100% + 纵向复位） ---------- */
+  /* ---------- 双击复位（鼠标；触屏双击已在 tap 逻辑处理） ---------- */
   viewportEl.addEventListener("dblclick", function (e) {
+    if (IS_TOUCH) return;
     e.preventDefault();
     zoom = 1;
     panY = 0;
     applyTransform();
   });
 
-  /* ---------- 缩放（按钮 / 滚轮） ---------- */
+  /* ---------- 缩放（按钮 / 滚轮；触屏另有双指捏合） ---------- */
   zoomInBtn.addEventListener("click", function () { setZoom(zoom * ZOOM_STEP); });
   zoomOutBtn.addEventListener("click", function () { setZoom(zoom / ZOOM_STEP); });
   viewportEl.addEventListener("wheel", function (e) {
     e.preventDefault();
     setZoom(e.deltaY < 0 ? zoom * ZOOM_STEP : zoom / ZOOM_STEP);
   }, { passive: false });
+
+  /* ---------- 播放 / 暂停：点击状态徽标切换自动滚动（鼠标与触屏一致） ----------
+   * 徽标在头部控件区，不属时间轴视口，故不会触发视口的拖拽 / tap 逻辑。
+   * 点击时取消待触发的「松手自动恢复」计时，避免 2.5s 后自动恢复覆盖用户的手动暂停。 */
+  pausedEl.addEventListener("click", function (e) {
+    e.stopPropagation();
+    clearTimeout(resumeTimer);
+    paused = !paused;
+    syncPausedBadge();
+  });
 
   modeBtns.forEach(function (btn) {
     btn.addEventListener("click", function () {
@@ -554,7 +683,7 @@
     if (document.hidden) {
       paused = true;
       syncPausedBadge();
-    } else if (!viewportEl.matches(":hover")) {
+    } else if (!CAN_HOVER || !viewportEl.matches(":hover")) {
       paused = false;
       syncPausedBadge();
     }

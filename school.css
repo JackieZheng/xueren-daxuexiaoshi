@@ -26,38 +26,30 @@
 .sch-badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
 .sch-badge { color: #fff; border-radius: 6px; padding: 3px 10px; font-size: 12px; font-weight: 600; }
 .sch-warn { color: var(--brand); border: 1px dashed var(--brand); border-radius: 6px; padding: 2px 8px; font-size: 12px; }
-/* 「点击看院校详细信息」→ 高报笔记院校介绍（zhibei.admans.cn） */
-.sch-detail-btn {
+/* 外链操作区：地图定位（ditu.admans.cn）+ 院校详细介绍（zhibei.admans.cn）
+ * 统一为「图标 + 文字」按钮；卡片横向空间不足时只保留图标 */
+.sch-actions {
+  display: inline-flex; align-items: center; gap: 8px;
   margin-left: auto; align-self: center;
-  padding: 7px 14px; font-size: 13px; font-weight: 600;
+}
+.sch-map-btn,
+.sch-detail-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 11px; font-size: 12.5px; font-weight: 600; line-height: 1;
   color: var(--brand); text-decoration: none; white-space: nowrap;
   border: 1px solid var(--brand); border-radius: 7px;
   background: rgba(160, 33, 33, 0.05);
   transition: background .15s, color .15s;
 }
+.sch-map-btn svg,
+.sch-detail-btn svg { display: block; width: 15px; height: 15px; flex: 0 0 auto; }
+.sch-map-btn:hover,
 .sch-detail-btn:hover { background: var(--brand); color: #fff; }
-/* 「在地图上查看位置」→ 高校地图项目（ditu.admans.cn/?q=院校名称） */
-.sch-map-btn {
-  position: relative; display: inline-flex; align-items: center; justify-content: center;
-  width: 30px; height: 30px; margin-top: 8px; flex: 0 0 auto;
-  color: var(--brand); border-radius: 50%; cursor: pointer;
-  text-decoration: none; transition: background .15s;
+/* 容器查询：卡片横向放不下文字时只显示图标（不支持时回退为始终显示文字） */
+.sch-hero-head { container-type: inline-size; }
+@container (max-width: 470px) {
+  .sch-btn-txt { display: none; }
 }
-.sch-map-btn:hover { background: rgba(176, 58, 46, 0.10); }
-.sch-map-btn svg { display: block; width: 18px; height: 18px; }
-.sch-map-tip {
-  position: absolute; bottom: calc(100% + 9px); left: 50%; transform: translateX(-50%);
-  background: var(--brand); color: #fff; font-size: 12px; line-height: 1; font-weight: 500;
-  padding: 7px 11px; border-radius: 6px; white-space: nowrap;
-  opacity: 0; visibility: hidden; pointer-events: none;
-  transition: opacity .15s, visibility .15s;
-}
-.sch-map-tip::after {
-  content: ""; position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
-  border: 6px solid transparent; border-top-color: var(--brand);
-}
-.sch-map-btn:hover .sch-map-tip,
-.sch-map-btn:focus-visible .sch-map-tip { opacity: 1; visibility: visible; }
 .sch-meta {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 8px 20px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line);
@@ -77,7 +69,7 @@
 .sc-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .wc-label { font-size: 13px; color: var(--ink-3); }
 .wc-chips { display: flex; gap: 6px; flex-wrap: wrap; }
-.wc-chips .chip i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.wc-chips .chip i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: 0 0 auto; }
 .wc-chips .chip em { font-style: normal; color: var(--ink-3); }
 
 /* ---------- 横向时间轴 ---------- */
@@ -155,5 +147,17 @@
 .ev-name-link:hover { text-decoration: underline; color: var(--brand); }
 
 @media (max-width: 720px) {
-  .school-select { min-width: 0; flex: 1 1 auto; }
+  .school-select { min-width: 0; flex: 1 1 auto; min-height: 44px; } /* 选校器加大到拇指区 */
+  .sch-picker { gap: 8px; }
+  .sch-picker-count { flex: 1 1 100%; margin-top: 2px; }
+  /* 14 个事件类型胶囊改单行横向滚动：不再折 5 行占满屏幕（横向原生滑动） */
+  .sch-controls .wc-group { min-width: 0; width: 100%; }
+  #sch-type-chips {
+    flex: 1 1 auto; width: 100%; min-width: 0;
+    flex-wrap: nowrap; overflow-x: auto;
+    -webkit-overflow-scrolling: touch; touch-action: pan-x;
+    scrollbar-width: none; padding-bottom: 4px; gap: 8px;
+  }
+  #sch-type-chips::-webkit-scrollbar { display: none; }
+  #sch-type-chips .chip { flex: 0 0 auto; }
 }
