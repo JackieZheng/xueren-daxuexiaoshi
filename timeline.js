@@ -13,7 +13,7 @@
   const DATA_CACHE = "?v=" + ((document.title.match(/Ver:([\d.]+)$/) || [])[1] || "0");
 
   /* ---------- 布局常量 ---------- */
-  const CONTENT_W = 4200;      // 单个循环副本内容宽度（px），需 ≥ 视口宽
+  const CONTENT_W = 10500;     // 单个循环副本内容宽度（px）：时间轴按「每年一个单元」铺展，需 ≥ 视口宽
   const VIEW_H = 200;          // 时间轴高度（px）
   const RIVER_AMP = 30;        // 河流曲线振幅（px）
   const RIVER_WAVELEN = 520;   // 河流曲线波长（px）
@@ -21,7 +21,7 @@
   const YEAR_SPACING = 5;      // 同年份事件散开成「时间段」时，相邻事件的水平间距（px）
   const MAX_YEAR_SPAN = 220;   // 单年时间段最大宽度（px），防止极端密集年份过度拉宽
   const X_JITTER = 2;          // 气泡横向微抖动（±px），避免完全共线
-  const SPEED_PX_PER_SEC = 42; // 自动滚动速度（px/s）
+  const SPEED_PX_PER_SEC = 105; // 自动滚动速度（px/s）：随 CONTENT_W 等比放大，保持年度流过速度不变
   const AXIS_STEP = 8;         // 河流曲线采样步长（px）
   const ZOOM_MIN = 0.1;        // 缩放下限（10%）
   const ZOOM_MAX = 5.0;        // 缩放上限（500%）
@@ -31,15 +31,22 @@
   const SEAM_PAD = 26;         // 循环接缝留白（content px）：首/末年份的气泡与刻度向内收，避免接缝处互相重叠
 
   /* ---------- 年份分段线性映射 ----------
-   * 1648 条事件年份分布严重偏斜（1900 前仅 15 条 / 1900-49 355 / 1950-99 719 / 2000-25 559）。
+   * 1796 条事件年份分布严重偏斜（1900 前仅 15 条 / 1900-49 355 / 1950-99 867 / 2000-25 559）。
    * 按事件密度给每段分配水平宽度占比，段内按年份线性插值，使气泡密度整体均匀。
+   * CONTENT_W 已按「每年一个单元」等比放大 2.5 倍，近期各段均可容纳逐年刻度。
    */
-  const SEGS = [
-    { from: 976,  to: 1899, weight: 0.08 },
-    { from: 1900, to: 1949, weight: 0.24 },
-    { from: 1950, to: 1999, weight: 0.34 },
-    { from: 2000, to: 2025, weight: 0.34 },
+  // 分段年代接缝（设计口径，固定）：清末 / 民国末 / 建国后三段切换点。
+  // 外边界（首段 from / 末段 to）与刻度范围由事件数据派生（见 applyYearRange），
+  // 避免写死年份与真实事件范围漂移。
+  const SEAM_YEARS = [1899, 1949, 1999];
+  let SEGS = [
+    { from: 976,  to: SEAM_YEARS[0], weight: 0.08 },
+    { from: SEAM_YEARS[0] + 1, to: SEAM_YEARS[1], weight: 0.24 },
+    { from: SEAM_YEARS[1] + 1, to: SEAM_YEARS[2], weight: 0.34 },
+    { from: SEAM_YEARS[2] + 1, to: 2025, weight: 0.34 },
   ];
+  // 刻度候选范围：粗刻度（50 年步长）+ 细刻度（逐年），终点同样由数据派生
+  const TICK = { coarseFrom: 1000, fineFrom: 1800, fineTo: 2025 };
   const SEG_START = [];
   (function () {
     let acc = 0;
@@ -59,7 +66,7 @@
         return (SEG_START[i] + clamped * s.weight) * CONTENT_W;
       }
     }
-    return CONTENT_W; // 越界（>2025）钳到末端
+    return CONTENT_W; // 越界（超过末段 to，由数据派生）钳到末端
   }
 
   /* ---------- 刻度 x：循环接缝留白 ----------
@@ -68,6 +75,19 @@
    */
   function tickX(year) {
     return Math.max(SEAM_PAD, Math.min(CONTENT_W - SEAM_PAD, yearToX(year)));
+  }
+
+  /* 分段边界与刻度范围由事件数据派生：外边界 = 事件最早/最晚年，内边界 = SEAM_YEARS。
+   * 在 init() 载入 events.json 后、rebuildContent() 之前调用（首段 from / 末段 to / 刻度终点）。 */
+  function applyYearRange(events) {
+    const yrs = events.map((e) => Number(e.event_year)).filter((y) => y > 0);
+    if (!yrs.length) return;
+    const ymin = Math.min.apply(null, yrs);
+    const ymax = Math.max.apply(null, yrs);
+    SEGS[0].from = ymin;
+    SEGS[SEGS.length - 1].to = ymax;
+    TICK.coarseFrom = Math.ceil(ymin / 50) * 50;
+    TICK.fineTo = ymax;
   }
 
   /* ---------- 布局：同一年份散开成「时间段」 ----------
@@ -139,14 +159,14 @@
   }
 
   /* ---------- 年份刻度（按最小像素间距自适应） ----------
-   * 候选刻度年从远古到现代（远古步长 50、现代步长 10/5），再按内容像素间距
-   * MIN_GAP 过滤：压缩的远古段自动跳过年份，避免 1800-1860 这类标签重叠。
+   * 刻度以「每年一个单元」为基本单位：1800 年起逐年生成候选刻度；远古段（1000-1799）
+   * 保留 50 年步长。再按内容像素间距 MIN_GAP 过滤：压缩的远古段自动跳过年份，
+   * 避免 1800-1860 这类标签重叠。
    */
   function ticks() {
     const candidates = [];
-    for (let y = 1000; y <= 1800; y += 50) candidates.push(y);
-    for (let y = 1850; y <= 1990; y += 10) candidates.push(y);
-    for (let y = 1995; y <= 2025; y += 5) candidates.push(y);
+    for (let y = TICK.coarseFrom; y <= TICK.fineFrom - 1; y += 50) candidates.push(y);
+    for (let y = TICK.fineFrom; y <= TICK.fineTo; y += 1) candidates.push(y);
     const MIN_GAP = 36; // content px（100% 渲染 ≈ 72px 屏宽）
     const out = [];
     let lastX = -Infinity;
@@ -154,6 +174,12 @@
       const x = tickX(y);
       if (x - lastX >= MIN_GAP) {
         out.push(y);
+        lastX = x;
+      } else if (y % 50 === 0 && out.length && out[out.length - 1] % 50 !== 0) {
+        // 里程碑年替换：分段边界年（1899/1949/1999）与下段首年（1900/1950/2000）在
+        // yearToX 中映射到同一 x，会被 MIN_GAP 过滤。逢整五十年的边界年应保留，
+        // 用里程碑年替换同 x 的前一刻度，不改变任何事件气泡位置。
+        out[out.length - 1] = y;
         lastX = x;
       }
     }
@@ -471,6 +497,7 @@
       const events = (data.events || []).slice();
       events.sort((a, b) => Number(a.event_year) - Number(b.event_year));
       eventsStore = events;
+      applyYearRange(events); // 分段边界与刻度范围由数据派生
 
       buildLegend();
       const leg = document.getElementById("tl-legend");

@@ -154,6 +154,9 @@ const state = {
 function renderCards() {
   const s = state.summary;
   const num = (k) => (typeof s[k] === "number" ? String(s[k]) : "—");
+  // 事件年份跨度（含创办事件与后世事件）与建校年份跨度（founded_min/max）为两个口径：
+  // 前者 = events_year_range（全部事件最早~最晚），后者 = 最早建校~最晚建校。
+  const er = Array.isArray(s.events_year_range) ? s.events_year_range : ["—", "—"];
   const cards = [
     { label: "高校总数", value: num("total_universities"), sub: "全部双一流", accent: "#a02121" },
     { label: "C9 联盟", value: num("total_c9"), accent: "#a02121" },
@@ -163,7 +166,7 @@ function renderCards() {
     { label: "双一流建设学科", value: num("total_dfc_disciplines"), sub: "首轮+第二轮" },
     { label: "学科评估入选", value: num("total_subject_ranking"), sub: "第四轮+第五轮" },
     { label: "ESI 学科", value: num("total_esi_fields"), sub: `前 1%：${num("total_esi_top1")}` },
-    { label: "历史事件", value: num("total_events"), sub: "建校至 2025" },
+    { label: "历史事件", value: num("total_events"), sub: `事件年份跨度 ${er[0]}–${er[1]}` },
     { label: "覆盖省份", value: num("province_count"), sub: `城市 ${num("city_count")} 座` },
     { label: "建校年份跨度", value: `${num("founded_min")}–${num("founded_max")}`, sub: "最早建校–最晚建校" },
   ];

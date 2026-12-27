@@ -86,6 +86,8 @@ const state = {
   nameToUni: {},   // 规范化名称 -> 高校记录（全站关联键 = 院校名称）
   activeTypes: new Set(MAJOR_TYPES), // 默认重大节点
   query: "",
+  searchRe: null, // 筛选正则（按序子序列模糊 / 手写正则透传），null = 不筛选
+  hlRe: null,     // 高亮正则（纯文本逐字 / 手写正则区间），null = 不高亮
   view: "major", // major | all
   expanded: {},  // eraId -> true（已展开全部）
 };
@@ -138,19 +140,88 @@ async function boot() {
 }
 
 /* ============================ 筛选：类型 + 搜索 ============================ */
+// 由查询串派生「筛选正则」：
+// - 含正则元字符（. * + ? ^ $ ( ) [ ] { } | \）→ 视为用户手写正则，原样编译（支持 .* | () 等）。
+// - 纯文本 → 按序子序列模糊：如「大工」→ /大.*工/i，匹配「大连理工大学」等按序含字串。
+//   RegExp.test() 不需首尾锚点，筛选语义与 .*大.*工.* 完全一致。
+// 编译失败返回 null（按不筛选处理，不阻断页面）。
+// 注意：此正则只用于「筛选是否命中」；「高亮」用 buildHighlightRegex（逐字），两者分离。
+const REGEX_META = /[\\^$.*+?()[\]{}|]/;
+function buildSearchRegex(q) {
+  if (!q) return null;
+  let re;
+  if (REGEX_META.test(q)) {
+    try { re = new RegExp(q, "i"); } catch { return null; }
+  } else {
+    const inner = q
+      .split("")
+      .map((c) => c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+      .join(".*");
+    re = new RegExp(inner, "i");
+  }
+  // 必须带 g 标志：test()/exec() 共享 lastIndex，无 g 时 exec 循环无法推进 → 死循环。
+  if (!re.global) re = new RegExp(re.source, re.flags + "g");
+  return re;
+}
+
+// 由查询串派生「高亮正则」：与筛选正则分离。
+// - 纯文本按「逐字符」高亮：输入「大工」→ /[大工]/g，只高亮每个「大」「工」，
+//   而非「大→工」之间的整段（筛选仍按按序子序列 /大.*工/ 判断）。
+// - 含元字符视为用户手写正则，按原样区间高亮。
+// 编译失败返回 null（不高亮，不阻断）。
+function buildHighlightRegex(q) {
+  if (!q) return null;
+  if (REGEX_META.test(q)) {
+    try {
+      let r = new RegExp(q, "i");
+      if (!r.global) r = new RegExp(r.source, r.flags + "g");
+      return r;
+    } catch { return null; }
+  }
+  const set = [...new Set(q.split(""))];
+  const dash = set.includes("-");
+  const body = set
+    .filter((c) => c !== "-")
+    .map((c) => c.replace(/[\\\]\^-]/g, "\\$&"))
+    .join("");
+  return new RegExp("[" + body + (dash ? "-" : "") + "]", "g");
+}
+
 function filteredEvents() {
-  const q = state.query.trim().toLowerCase();
+  const re = state.searchRe;
   return state.events.filter((e) => {
     if (!state.activeTypes.has(e.event_type)) return false;
-    if (!q) return true;
+    if (!re) return true;
     const name = eventName(e);
     const meta = EVENT_TYPE[e.event_type] || {};
-    return (
-      (name || "").toLowerCase().includes(q) ||
-      (e.event_text || "").toLowerCase().includes(q) ||
-      (meta.label || "").toLowerCase().includes(q)
-    );
+    // 带 g 标志的正则 test() 也会推进 lastIndex，故每次 test 前重置，避免连续匹配漂移
+    re.lastIndex = 0; if (re.test(name || "")) return true;
+    re.lastIndex = 0; if (re.test(e.event_text || "")) return true;
+    re.lastIndex = 0; if (re.test(meta.label || "")) return true;
+    return false;
   });
+}
+
+// 高亮工具：把 text 中命中 re 的部分包成 <mark>，其余为文本节点。
+// re 为 null 时不处理（整段文本）。返回 DocumentFragment。
+function hlText(text, re) {
+  const frag = document.createDocumentFragment();
+  const src = String(text == null ? "" : text);
+  if (!re || !src) {
+    frag.appendChild(document.createTextNode(src));
+    return frag;
+  }
+  re.lastIndex = 0;
+  let last = 0, m;
+  while ((m = re.exec(src)) !== null) {
+    if (m.index > last) frag.appendChild(document.createTextNode(src.slice(last, m.index)));
+    const mark = el("mark", "hl", m[0]);
+    frag.appendChild(mark);
+    last = m.index + m[0].length;
+    if (m[0].length === 0) re.lastIndex++; // 防空匹配死循环
+  }
+  if (last < src.length) frag.appendChild(document.createTextNode(src.slice(last)));
+  return frag;
 }
 
 // 事件关联校名：直接取事件自带的 school_name（全站关联键 = 院校名称，不再走 uni_id）
@@ -382,9 +453,10 @@ function buildEventCard(e) {
   }
   const schoolName = eventName(e);
   if (schoolName) {
-    const a = el("a", "ev-name-link", schoolName);
+    const a = el("a", "ev-name-link");
     a.href = "school.html?id=" + encodeURIComponent(eventLinkId(e));
     a.title = "查看" + schoolName + "校史";
+    a.appendChild(hlText(schoolName, state.hlRe)); // 关键词高亮
     nm.appendChild(a);
   } else {
     nm.appendChild(document.createTextNode("未知院校"));
@@ -392,7 +464,9 @@ function buildEventCard(e) {
   top.appendChild(nm);
   card.appendChild(top);
 
-  card.appendChild(el("div", "ev-text", e.event_text || ""));
+  const txt = el("div", "ev-text");
+  txt.appendChild(hlText(e.event_text || "", state.hlRe)); // 关键词高亮
+  card.appendChild(txt);
   return card;
 }
 
@@ -410,6 +484,8 @@ document.getElementById("view-chips").addEventListener("click", (e) => {
 });
 document.getElementById("wall-search").addEventListener("input", (e) => {
   state.query = e.target.value;
+  state.searchRe = buildSearchRegex(state.query.trim());
+  state.hlRe = buildHighlightRegex(state.query.trim());
   renderWall();
 });
 

@@ -208,7 +208,7 @@ main.wrap { padding-top: 20px; padding-bottom: 40px; }
 .dc-foot { margin-top: 18px; font-size: 11px; color: var(--ink-3); }
 
 /* ---------- 页脚 ---------- */
-.site-footer { margin-top: 24px; padding-top: 14px; border-top: 1px solid var(--line); }
+.site-footer { margin-top: 24px; padding-top: 14px; border-top: 1px solid var(--line); text-align: center; }
 .site-footer p { margin: 4px 0; font-size: 12px; color: var(--ink-3); line-height: 1.6; }
 .src code { background: #eceff3; border-radius: 4px; padding: 1px 5px; }
 
