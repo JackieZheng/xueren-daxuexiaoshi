@@ -281,30 +281,13 @@
 
   let eventsStore = [];
   let mode = "river";
-  let offset = 0;
-  let zoom = 1;
-  let panY = 0;            // 纵向平移（px，0=默认居中），高倍时手动上下拖动
-  let last = null;
-  let paused = false;
-  let dragging = false;
   /* ---------- 输入能力检测：触屏 / 鼠标（移动端适配） ----------
    * CAN_HOVER：支持悬停（鼠标/触控板）→ 用 hover 显示气泡提示；
    * IS_TOUCH ：触屏（粗指针）→ 用 tap 显示气泡、拖拽平移、双指捏合缩放、双击复位。
+   * 自动滚动 / 缩放 / 拖拽 / 播放暂停统一由 scrollzoom.js 提供。
    */
   const CAN_HOVER = window.matchMedia("(hover: hover)").matches;
   const IS_TOUCH = window.matchMedia("(pointer: coarse)").matches || !CAN_HOVER;
-  let lastTapAt = 0;        // 上次 tap 时刻（触屏双击复位检测）
-  let tapPoint = null;      // 当前 tap 起点 {x,y,t}
-  let tapDownEl = null;     // pointerdown 时命中的元素（setPointerCapture 会把 target 重定向，需记住）
-  let resumeTimer = 0;      // 触屏松手后自动恢复滚动计时
-  const touches = new Map(); // pointerId -> {x,y}（双指捏合跟踪）
-  let pinching = false;     // 双指捏合中
-  let pinchStartDist = 0;   // 捏合初始两指距离
-  let pinchStartZoom = 1;   // 捏合初始 zoom
-  let dragStartX = 0;
-  let dragStartY = 0;
-  let dragStartOffset = 0;
-  let dragStartPanY = 0;
 
   /* ---------- 图例：列出全部事件类型（各自一色），点击可多选筛选 ---------- */
   function buildLegend() {
@@ -431,59 +414,6 @@
     tipEl.hidden = true;
   }
 
-  /* ---------- 视口高度：按实际布局测量 ----------
-   * CSS 视口高度随断点/全屏变化（桌面 320px / 移动端 240px / 全屏撑满），
-   * 不再用常量参与垂直居中，避免移动端内容偏移与全屏时留白。
-   */
-  let viewH = VIEW_H_FIXED;
-  function measureViewH() {
-    const h = viewportEl ? Math.round(viewportEl.clientHeight) : 0;
-    viewH = h > 0 ? h : VIEW_H_FIXED;
-  }
-
-  /* ---------- 变换：平移 + 缩放（无限循环） ----------
-   * 缩放不改变容器；内容垂直居中，高倍时对称裁剪。
-   * 渲染倍率 = zoom × BASE_SCALE（100% 即原 200% 尺寸）。
-   */
-  function applyTransform() {
-    const scale = zoom * BASE_SCALE;
-    // 纵向平移钳制：内容高于容器时可上下拖动，钳在可见范围附近
-    const maxPan = Math.max(0, (VIEW_H * scale - viewH) / 2 + 40);
-    panY = Math.max(-maxPan, Math.min(maxPan, panY));
-    const ty = (viewH - VIEW_H * scale) / 2 + panY;
-    trackEl.style.transform = "translate3d(" + (-offset * scale).toFixed(2) + "px," + ty.toFixed(2) + "px,0) scale(" + scale + ")";
-    if (zoomScaleEl) zoomScaleEl.textContent = Math.round(zoom * 100) + "%";
-  }
-
-  /* ---------- 状态徽标：常显「播放中 / 已暂停」，点击切换自动滚动 ---------- */
-  const PLAY_ICO  = '<svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M3.2 1.6v8.8L10.4 6z" fill="currentColor"/></svg>';
-  const PAUSE_ICO = '<svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><rect x="2.3" y="1.6" width="2.6" height="8.8" rx="1" fill="currentColor"/><rect x="7.1" y="1.6" width="2.6" height="8.8" rx="1" fill="currentColor"/></svg>';
-  function syncPausedBadge() {
-    pausedEl.classList.toggle("paused", paused);
-    pausedEl.setAttribute("aria-pressed", String(paused));
-    // 图标展示「点击后会执行的动作」：播放中→显示暂停键；已暂停→显示播放键
-    pausedEl.innerHTML = (paused ? PLAY_ICO : PAUSE_ICO) + "<span>" + (paused ? "已暂停" : "播放中") + "</span>";
-  }
-
-  /* ---------- 滚动（无限循环） ---------- */
-  function frame(t) {
-    if (last === null) last = t;
-    const dt = Math.min(0.1, (t - last) / 1000);
-    last = t;
-    if (!paused) {
-      offset += SPEED_PX_PER_SEC * dt;
-      if (offset >= CONTENT_W) offset -= CONTENT_W;
-      applyTransform();
-    }
-    requestAnimationFrame(frame);
-  }
-
-  /* ---------- 缩放 ---------- */
-  function setZoom(z) {
-    zoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, z));
-    applyTransform();
-  }
-
   /* ---------- 重建内容（形态切换 / 初次加载） ---------- */
   function rebuildContent() {
     if (!eventsStore.length) return;
@@ -513,202 +443,51 @@
       const leg = document.getElementById("tl-legend");
       if (!leg.dataset.bound) { leg.addEventListener("click", onLegendClick); leg.dataset.bound = "1"; } // 图例筛选（委托，一次）
       rebuildContent();
-      measureViewH();
-      applyTransform();
-      syncPausedBadge();
       updateSubtitle();
       // 「全屏播放」所有设备均显示（悬浮于图表右上角），不再限于窄屏 / 触屏
       if (fsFloatEl) fsFloatEl.hidden = false;
       subEl.hidden = false;   /* 加载完成才显示副标题；加载期间仅保留居中的 tl-loadbar */
       loadbarEl.hidden = true;
 
-      last = null;
-      requestAnimationFrame(frame);
+      ctrl.setContent(CONTENT_W, VIEW_H);
+      ctrl.refresh();
+      ctrl.setPaused(false);
     } catch (e) {
       loadbarEl.classList.add("err");
       loadbarEl.textContent = "校史事件加载失败：" + e;
     }
   }
 
-  /* ---------- 交互：悬停提示 / 暂停恢复 / 形态切换（Pointer Events，触屏+鼠标） ---------- */
-  // 悬停提示仅对支持 hover 的设备（鼠标/触控板）；触屏用 tap 显示气泡
-  if (CAN_HOVER) {
-    viewportEl.addEventListener("mouseover", function (e) {
-      const t = e.target;
-      const b = t && t.closest ? t.closest(".tl-bubble") : null;
-      if (b) showTip(b);
-    });
-    viewportEl.addEventListener("mouseout", function (e) {
-      const t = e.target;
-      const b = t && t.closest ? t.closest(".tl-bubble") : null;
-      if (b) hideTip();
-    });
-    viewportEl.addEventListener("mouseenter", function () {
-      paused = true;
-      syncPausedBadge();
-    });
-    viewportEl.addEventListener("mouseleave", function () {
-      paused = false;
-      syncPausedBadge();
-      hideTip();
-    });
-  }
-
-  /* ---------- 拖动 / tap / 捏合：Pointer Events（统一触屏与鼠标） ----------
-   * 触屏交互约定（配合 CSS touch-action: pan-y）：
-   *   - 横向拖动 = 平移时间轴；纵向拖动 = 交给浏览器滚动页面（pointercancel 触发）
-   *   - 轻点气泡 = 显示事件详情（并暂停）；轻点空白 = 收起详情
-   *   - 双击 = 复位（100% + 纵向居中）；双指捏合 = 缩放
-   *   - 松手后 2.5s 自动恢复滚动（若未在查看详情）
+  /* ---------- 自动滚动 / 缩放 / 拖拽 / 播放暂停：复用通用 scrollzoom.js ----------
+   * 悬停提示仅对支持 hover 的设备；触屏 tap 显示气泡；松手 2.5s 自动恢复（未查看气泡时）。
    */
-  function twoTouchDist() {
-    const arr = [...touches.values()];
-    return arr.length >= 2 ? Math.hypot(arr[0].x - arr[1].x, arr[0].y - arr[1].y) : 0;
-  }
-  function scheduleResume() {
-    clearTimeout(resumeTimer);
-    resumeTimer = setTimeout(function () {
-      if (tipEl.hidden) {
-        paused = false;
-        syncPausedBadge();
-      }
-    }, 2500);
-  }
-  viewportEl.addEventListener("pointerdown", function (e) {
-    // 悬浮控件（全屏 / 退出）为视口内独立按钮：不进入拖拽 / tap / 指针捕获，避免吞掉 click
-    if (e.target && e.target.closest && e.target.closest(".tl-fs-float")) return;
-    if (e.pointerType === "mouse" && e.button !== 0) return;
-    // 触屏：双指落下 → 进入捏合缩放模式
-    if (e.pointerType === "touch") {
-      touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (touches.size === 2) {
-        pinching = true;
-        dragging = false;
-        pinchStartDist = twoTouchDist();
-        pinchStartZoom = zoom;
-        viewportEl.classList.remove("dragging");
+  const ctrl = window.ScrollZoom.create({
+    viewport: viewportEl,
+    track: trackEl,
+    contentW: CONTENT_W,
+    contentH: VIEW_H,
+    baseScale: BASE_SCALE,
+    speed: SPEED_PX_PER_SEC,
+    zoomMin: ZOOM_MIN,
+    zoomMax: ZOOM_MAX,
+    zoomStep: ZOOM_STEP,
+    zoomScaleEl: zoomScaleEl,
+    zoomInBtn: zoomInBtn,
+    zoomOutBtn: zoomOutBtn,
+    pausedEl: pausedEl,
+    ignoreSelector: ".tl-fs-float",
+    canResume: function () { return tipEl.hidden; },
+    onMouseLeave: hideTip,
+    onDragStart: hideTip,
+    onTap: function (e, downEl) {
+      const b = downEl && downEl.closest ? downEl.closest(".tl-bubble") : null;
+      if (b) {
+        showTip(b);
+        ctrl.setPaused(true);
+      } else {
         hideTip();
-        return;
       }
     }
-    dragging = true;
-    tapPoint = { x: e.clientX, y: e.clientY, t: Date.now() };
-    tapDownEl = e.target;
-    dragStartX = e.clientX;
-    dragStartY = e.clientY;
-    dragStartOffset = offset;
-    dragStartPanY = panY;
-    paused = true;
-    syncPausedBadge();
-    viewportEl.classList.add("dragging");
-    hideTip();
-    try { viewportEl.setPointerCapture(e.pointerId); } catch (err) {}
-    if (e.cancelable) e.preventDefault();
-  });
-  viewportEl.addEventListener("pointermove", function (e) {
-    // 触屏：更新触点位置；捏合中则缩放
-    if (e.pointerType === "touch" && touches.has(e.pointerId)) {
-      touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (pinching) {
-        const d = twoTouchDist();
-        if (d > 0 && pinchStartDist > 0) {
-          let z = pinchStartZoom * (d / pinchStartDist);
-          z = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, z));
-          zoom = z;
-          applyTransform();
-        }
-        return;
-      }
-    }
-    if (!dragging) return;
-    const dx = e.clientX - dragStartX;
-    const dy = e.clientY - dragStartY;
-    offset = dragStartOffset - dx / (zoom * BASE_SCALE);
-    offset = ((offset % CONTENT_W) + CONTENT_W) % CONTENT_W; // 循环回绕
-    panY = dragStartPanY + dy; // 纵向平移（applyTransform 内钳制）
-    applyTransform();
-  });
-  function endPointer(e) {
-    // 触屏：移除触点；捏合结束则恢复滚动计时
-    if (e.pointerType === "touch") {
-      touches.delete(e.pointerId);
-      if (pinching && touches.size < 2) {
-        pinching = false;
-        scheduleResume();
-        return;
-      }
-    }
-    if (!dragging) return;
-    dragging = false;
-    viewportEl.classList.remove("dragging");
-    // 触屏 tap 判定：位移小、时间短 → 视为点击（气泡显示详情 / 空白收起）
-    if (tapPoint && IS_TOUCH && e.pointerType === "touch") {
-      const dt = Date.now() - tapPoint.t;
-      const distPx = Math.hypot(e.clientX - tapPoint.x, e.clientY - tapPoint.y);
-      if (dt < 500 && distPx < 8) {
-        // 双击复位（两次轻点间隔 < 320ms）
-        if (Date.now() - lastTapAt < 320) {
-          zoom = 1;
-          panY = 0;
-          applyTransform();
-          hideTip();
-          lastTapAt = 0;
-          return;
-        }
-        lastTapAt = Date.now();
-        const b = tapDownEl && tapDownEl.closest ? tapDownEl.closest(".tl-bubble") : null;
-        if (b) {
-          showTip(b);
-          paused = true;
-          syncPausedBadge();
-        } else {
-          hideTip();
-        }
-      }
-    }
-    // 松手后恢复自动滚动：触屏延迟 2.5s；鼠标指针仍在视口内则保持暂停（便于查看）
-    if (IS_TOUCH) {
-      scheduleResume();
-    } else if (!viewportEl.matches(":hover")) {
-      paused = false;
-      syncPausedBadge();
-    }
-  }
-  viewportEl.addEventListener("pointerup", endPointer);
-  viewportEl.addEventListener("pointercancel", function (e) {
-    if (e.pointerType === "touch") touches.delete(e.pointerId);
-    dragging = false;
-    pinching = false;
-    viewportEl.classList.remove("dragging");
-    tapPoint = null;
-  });
-
-  /* ---------- 双击复位（鼠标；触屏双击已在 tap 逻辑处理） ---------- */
-  viewportEl.addEventListener("dblclick", function (e) {
-    if (IS_TOUCH) return;
-    if (e.target && e.target.closest && e.target.closest(".tl-fs-float")) return;
-    e.preventDefault();
-    zoom = 1;
-    panY = 0;
-    applyTransform();
-  });
-
-  /* ---------- 缩放（按钮 / 滚轮；触屏另有双指捏合） ---------- */
-  zoomInBtn.addEventListener("click", function () { setZoom(zoom * ZOOM_STEP); });
-  zoomOutBtn.addEventListener("click", function () { setZoom(zoom / ZOOM_STEP); });
-  viewportEl.addEventListener("wheel", function (e) {
-    e.preventDefault();
-    setZoom(e.deltaY < 0 ? zoom * ZOOM_STEP : zoom / ZOOM_STEP);
-  }, { passive: false });
-
-  /* ---------- 播放 / 暂停：点击状态徽标切换自动滚动（鼠标与触屏一致） ----------
-   * 徽标在头部控件区，不属时间轴视口，故不会触发视口的拖拽 / tap 逻辑。
-   * 点击时取消待触发的「松手自动恢复」计时，避免 2.5s 后自动恢复覆盖用户的手动暂停。 */
-  pausedEl.addEventListener("click", function (e) {
-    e.stopPropagation();
-    clearTimeout(resumeTimer);
-    paused = !paused;
-    syncPausedBadge();
   });
 
   /* ---------- 全屏横屏播放（复用 fullscreen.js 通用模块） ----------
@@ -726,18 +505,14 @@
     exitBtn: fsExitBtn,
     floatEl: fsFloatEl,
     onEnter: function () {
-      fsWasPaused = paused;
-      clearTimeout(resumeTimer);
-      paused = false;                 // 进入全屏即自动播放
-      syncPausedBadge();
+      fsWasPaused = ctrl.getPaused();
+      ctrl.setPaused(false);          // 进入全屏即自动播放
     },
     onLeave: function () {
-      paused = fsWasPaused;
-      syncPausedBadge();
+      ctrl.setPaused(fsWasPaused);
     },
     onLayout: function () {
-      measureViewH();
-      applyTransform();
+      ctrl.refresh();
     }
   });
 
@@ -751,16 +526,5 @@
       rebuildContent();
     });
   });
-  // 页面隐藏时暂停，回到前台且未悬停时间轴时恢复
-  document.addEventListener("visibilitychange", function () {
-    if (document.hidden) {
-      paused = true;
-      syncPausedBadge();
-    } else if (!CAN_HOVER || !viewportEl.matches(":hover")) {
-      paused = false;
-      syncPausedBadge();
-    }
-  });
-
   init();
 })();

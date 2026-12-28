@@ -86,25 +86,42 @@
 .wc-chips .chip i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: 0 0 auto; }
 .wc-chips .chip em { font-style: normal; color: var(--ink-3); }
 
-/* ---------- 横向时间轴 ---------- */
+/* ---------- 横向时间轴（自动滚动 + 缩放，复用 scrollzoom.js） ---------- */
+.htl-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin-bottom: 8px; flex-wrap: wrap;
+  padding-right: 96px; /* 常规态给右上角「全屏」悬浮按钮留位，避免遮挡播放/缩放控件 */
+}
+.htl-bar-title { font-size: 13px; color: var(--ink-3); }
+.htl-controls { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
 .htl {
   background: var(--card); border: 1px solid var(--line); border-radius: 14px;
   padding: 18px 14px 14px; margin-bottom: 10px;
-  overflow-x: auto;
-  cursor: grab;
+  height: var(--htl-h, 460px);
+  position: relative; overflow: hidden;
+  cursor: grab; touch-action: pan-y;
 }
 .htl.dragging { cursor: grabbing; user-select: none; }
 .htl:empty { display: none; }
 .htl-empty { padding: 40px 20px; text-align: center; color: var(--ink-3); }
+.htl-track {
+  position: absolute; left: 0; top: 0;
+  display: flex; align-items: flex-start;
+  transform-origin: 0 0; will-change: transform;
+}
 /* 院校历史时间轴 · 全屏宿主（通用全屏样式见 fullscreen.css） */
 .htl-fs-host { position: relative; }
 .htl-fs-host.is-fs .htl {
   flex: 1 1 auto; height: auto; min-height: 0; margin: 0;
-  display: flex; align-items: center; /* 全屏时纵向居中时间轴 */
 }
-.htl-fs-host.is-fs .htl-inner { flex: 0 0 auto; }
+/* 全屏态：控件移到右上角图标化，排在退出按钮左侧（与首页同款） */
+.htl-fs-host.is-fs .htl-bar {
+  position: absolute; top: 26px; right: 74px; z-index: 7; margin: 0; padding-right: 0;
+}
+.htl-fs-host.is-fs .htl-bar-title { display: none; }
+.htl-fs-host.is-fs .tl-status span { display: none; }
 
-.htl-inner { position: relative; height: 400px; }
+.htl-inner { position: relative; flex: 0 0 auto; height: 400px; }
 /* 横线与卡片定位均以 --lineY（JS 按动态高度设置，相对 inner 顶）为基准。
  * 注意：.htl-card 的包含块是 .htl-item（高度 0），故不能用百分比，必须用像素。 */
 .htl-line {

@@ -4,14 +4,15 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <title>校史时间轴 · 中国高校发展史 Ver:1.0.14</title>
-    <link rel="stylesheet" href="./styles.css?v=1.0.14" />
-    <link rel="stylesheet" href="./fullscreen.css?v=1.0.14" />
-    <link rel="stylesheet" href="./school.css?v=1.0.14" />
+    <title>校史时间轴 · 中国高校发展史 Ver:1.0.16</title>
+    <link rel="stylesheet" href="./styles.css?v=1.0.16" />
+    <link rel="stylesheet" href="./fullscreen.css?v=1.0.16" />
+    <link rel="stylesheet" href="./school.css?v=1.0.16" />
   </head>
   <body>
     <header class="site-header">
       <div class="wrap">
+      <p class="gh-badges" id="cover-gh-badges" align="center" dir="auto"><script src="./gh_badges.js?v=1.0.16"></script></p>
         <nav class="site-nav">
           <a class="nav-back" href="./index.html"><span class="nav-full">← 返回概览</span><span class="nav-short">← 概览</span></a>
           <a class="nav-back" href="./events.html"><span class="nav-full">大事记墙</span><span class="nav-short">大事记</span></a>
@@ -59,7 +60,18 @@
       <!-- 时间轴（横向）· 复用 fullscreen.js 全屏模块 -->
       <div class="htl-fs-host fs-host fs-rotate-portrait" id="htl-host">
         <div class="fs-inner">
-        <section class="htl" id="timeline"></section>
+        <div class="htl-bar">
+          <span class="htl-bar-title">校史事件轴 · 自动滚动</span>
+          <div class="htl-controls">
+            <div class="tl-zoom" id="htl-zoom">
+              <button type="button" id="htl-zoom-out" title="缩小">－</button>
+              <span class="tl-zoom-scale" id="htl-zoom-scale">100%</span>
+              <button type="button" id="htl-zoom-in" title="放大">＋</button>
+            </div>
+            <button type="button" class="tl-status" id="htl-paused" title="点击 播放 / 暂停 时间轴自动滚动">播放中</button>
+          </div>
+        </div>
+        <section class="htl" id="timeline"><div class="htl-track" id="htl-track"></div></section>
         <div class="fs-float" data-fs-float>
           <button type="button" class="fs-btn" data-fs-enter title="全屏横屏播放">
             <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M1.4 1.4h3.4v1.1H2.5v2.3H1.4zM10.6 1.4v3.4H9.5V2.5H7.2V1.4zM1.4 7.2h1.1v2.3h2.3v1.1H1.4zM10.6 7.2v3.4H7.2v-1.1h2.3V7.2z" fill="currentColor"/></svg><span>全屏</span>
@@ -79,8 +91,10 @@
     </main>
 
     <!-- 校名→指北站锚点映射（高报笔记院校介绍：https://zhibei.admans.cn/），由 build_zhibei_map.py 生成 -->
-    <script src="./data/zhibei_map.js?v=1.0.14"></script>
-    <script src="./fullscreen.js?v=1.0.14"></script>
-    <script src="./school.js?v=1.0.14"></script>
-  </body>
+    <script src="./data/zhibei_map.js?v=1.0.16"></script>
+    <script src="./fullscreen.js?v=1.0.16"></script>
+    <script src="./scrollzoom.js?v=1.0.16"></script>
+    <script src="./school.js?v=1.0.16"></script>
+    <script src="./gh_badges_refresh.js?v=1.0.16"></script>
+</body>
 </html>

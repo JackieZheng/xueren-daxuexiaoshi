@@ -118,7 +118,6 @@ async function boot() {
   const loadbar = document.getElementById("loadbar");
   const errorbar = document.getElementById("errorbar");
   loadbar.hidden = false;
-  enableTimelineDrag();
   try {
     const [eFile, uFile] = await Promise.all([
       fetch("./data/events.json" + DATA_CACHE).then((r) => {
@@ -155,37 +154,6 @@ async function boot() {
     errorbar.appendChild(el("span", "", "数据加载失败："));
     errorbar.appendChild(el("code", "", String(e)));
   }
-}
-
-/* ============================ 时间轴拖拽（按住左右拖动） ============================ */
-function enableTimelineDrag() {
-  const tl = document.getElementById("timeline");
-  if (!tl) return;
-  let down = false, startX = 0, startLeft = 0, moved = 0;
-  tl.addEventListener("mousedown", (e) => {
-    if (e.button !== 0) return; // 仅左键
-    down = true; moved = 0;
-    startX = e.clientX; startLeft = tl.scrollLeft;
-    tl.classList.add("dragging");
-    e.preventDefault(); // 防止拖拽时选中文字
-  });
-  window.addEventListener("mousemove", (e) => {
-    if (!down) return;
-    const dx = e.clientX - startX;
-    if (Math.abs(dx) > moved) moved = Math.abs(dx);
-    tl.scrollLeft = startLeft - dx;
-  });
-  const stop = () => {
-    if (!down) return;
-    down = false;
-    tl.classList.remove("dragging");
-  };
-  window.addEventListener("mouseup", stop);
-  window.addEventListener("mouseleave", stop);
-  // 拖拽后抑制误触点击（卡片当前无链接，属防御）
-  tl.addEventListener("click", (e) => {
-    if (moved > 6) { e.preventDefault(); e.stopPropagation(); }
-  }, true);
 }
 
 /* ============================ 选校器 ============================ */
@@ -371,15 +339,20 @@ const H_CARD_MIN = 128; // 卡片最小宽
 const H_CARD_MAX = 180; // 卡片最大宽
 const H_GAP = 12;       // 相邻锚点额外间距
 
+let ctrl = null; // 通用自动滚动 / 缩放控制器（scrollzoom.js），在 boot 前初始化
+
 function renderTimeline() {
   const tl = document.getElementById("timeline");
+  const track = document.getElementById("htl-track");
   const hint = document.getElementById("tl-hint");
-  tl.textContent = "";
+  track.textContent = "";
   const list = filteredSchoolEvents();
 
   if (list.length === 0) {
-    tl.appendChild(el("div", "htl-empty", "该校暂无匹配的事件，调整类型筛选试试。"));
+    tl.style.setProperty("--htl-h", "120px");
+    track.appendChild(el("div", "htl-empty", "该校暂无匹配的事件，调整类型筛选试试。"));
     hint.textContent = "";
+    if (ctrl) ctrl.setPaused(true);
     return;
   }
 
@@ -393,10 +366,9 @@ function renderTimeline() {
 
   inner.appendChild(el("div", "htl-line"));
   if (n > 1) inner.appendChild(el("span", "htl-dir", "时间 →"));
-
   for (let i = 0; i < n; i++) inner.appendChild(buildTimelineItem(list[i], i, n));
 
-  tl.appendChild(inner);
+  track.appendChild(inner);
 
   // 事件正文已完整显示（不再 line-clamp）：按内容动态撑高时间轴，
   // 使最长的上下卡片都容纳在各自半区内，不溢出、不被裁剪。
@@ -407,17 +379,20 @@ function renderTimeline() {
     if (c.classList.contains("above")) hAbove = Math.max(hAbove, h);
     else hBelow = Math.max(hBelow, h);
   }
-  // 上下半区各需容纳 max(aboveH, belowH) + 18(卡到线) + 2，故总高 = 2*max + 40，再加连接线/节点余量
   const innerH = Math.max(400, Math.max(hAbove, hBelow) * 2 + 56);
   inner.style.height = innerH + "px";
-  // 横线居中，卡片/节点以 --lineY（相对 inner 顶）定位
   inner.style.setProperty("--lineY", Math.round(innerH / 2) + "px");
 
-  const scrollable = inner.scrollWidth > tl.clientWidth + 2;
+  // 双副本无缝衔接（与首页主时间轴一致的无限循环模型）
+  track.appendChild(inner.cloneNode(true));
+  tl.style.setProperty("--htl-h", (innerH + 32) + "px");
+  const contentW = inner.getBoundingClientRect().width || Math.max(avail, n * (cardW + H_GAP));
+  if (ctrl) ctrl.setContent(contentW, innerH);
+
   hint.textContent =
     `共 ${list.length} 条事件，从左到右按时间顺序排列 · 节点颜色 = 事件类型` +
     (state.view === "major" ? " · 当前仅显示重大节点" : " · 含其他 / 院系级事件（置灰弱化）") +
-    (scrollable ? " · 左右滑动查看更多" : "");
+    " · 自动滚动 · 拖拽平移 / 滚轮或按钮缩放";
 }
 
 // 单个事件：锚点等距分布（第 i 个位于 (i+0.5)/n），卡片上下交替避让
@@ -459,10 +434,34 @@ document.getElementById("sch-view-chips").addEventListener("click", (e) => {
   renderTimeline();
 });
 
-boot();
+/* ---------- 自动滚动 + 缩放：与首页主时间轴共用 scrollzoom.js ---------- */
+ctrl = window.ScrollZoom.create({
+  viewport: document.getElementById("timeline"),
+  track: document.getElementById("htl-track"),
+  contentW: 1200,             // 占位，renderTimeline 按实际单副本宽度刷新
+  contentH: 400,
+  baseScale: 1,
+  speed: 45,                  // px/s：卡片正文需阅读，略慢于首页气泡流
+  zoomMin: 0.5,
+  zoomMax: 2.5,
+  zoomStep: 1.2,
+  zoomScaleEl: document.getElementById("htl-zoom-scale"),
+  zoomInBtn: document.getElementById("htl-zoom-in"),
+  zoomOutBtn: document.getElementById("htl-zoom-out"),
+  pausedEl: document.getElementById("htl-paused"),
+  ignoreSelector: ".fs-float, .fs-exit-bar"
+});
 
-/* 院校历史时间轴全屏：复用通用 fullscreen.js 模块，进入/退出/尺寸变化时按新宽度重排 */
+/* 院校历史时间轴全屏：复用 fullscreen.js，进入自动播放、退出复位、布局变化重排 */
+let fsWasPaused = false;
 FullscreenEnhance.init({
   host: "#htl-host",
+  onEnter: function () {
+    fsWasPaused = ctrl.getPaused();
+    ctrl.setPaused(false);
+  },
+  onLeave: function () { ctrl.setPaused(fsWasPaused); },
   onLayout: function () { if (state.selected) renderTimeline(); }
 });
+
+boot();

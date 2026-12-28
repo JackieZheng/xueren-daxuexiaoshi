@@ -33,9 +33,21 @@ code { font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; font-si
 
 /* ---------- 头部 ---------- */
 .site-header { padding: 26px 28px 18px; border-bottom: 2px solid var(--brand); background: #fffdf9; }
+.site-header .wrap { container-type: inline-size; }
 .site-header h1 { margin: 0; font-size: 28px; letter-spacing: 1px; }
 
 /* 顶部导航（概览 ⇄ 大事记墙） */
+/* 顶部 GitHub 徽标（与《指北》同款，静态 SVG + 异步刷新；永不换行，窄容器等比缩小） */
+.gh-badges {
+  display: flex; flex-direction: row; flex-wrap: nowrap;
+  justify-content: center; align-items: center; column-gap: 5px;
+  margin: 0 0 12px;
+}
+.gh-badges img {
+  display: block; flex: 0 0 auto; width: auto;
+  height: clamp(9px, calc((100cqw - 20px) / 23.45), 20px);
+}
+
 .site-nav { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
 .nav-back {
   font-size: 13px; color: var(--brand); text-decoration: none;

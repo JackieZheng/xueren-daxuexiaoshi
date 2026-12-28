@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>1952年全国高等学校院系调整·逐校整理 Ver:1.0.14</title>
+<title>1952年全国高等学校院系调整·逐校整理 Ver:1.0.16</title>
 <style>
 :root{
   --bg:#f7f5f0; --paper:#ffffff; --ink:#22303f; --muted:#66727e;
@@ -19,7 +19,7 @@ body{margin:0;background:var(--bg);color:var(--ink);
 .wrap{max-width:1180px;margin:0 auto;padding:0 22px 70px}
 header{background:linear-gradient(135deg,#1f3a5f 0%,#2d517c 62%,#3b668f 100%);
   color:#fff;padding:44px 0 36px;border-bottom:4px solid var(--brick)}
-header .wrap{padding-bottom:0}
+header .wrap{padding-bottom:0;container-type:inline-size}
 .kicker{font-size:12px;letter-spacing:.22em;color:#d7e5f5;text-transform:uppercase;margin-bottom:10px}
 h1{margin:0;font-size:30px;font-weight:700;letter-spacing:.02em;line-height:1.35}
 .sub{margin:10px 0 0;color:#d7e5f5;font-size:14px}
@@ -97,12 +97,15 @@ input[type=search]:focus{border-color:var(--navy);box-shadow:0 0 0 3px rgba(31,5
 footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);text-align:center}
 @media(max-width:900px){.stats{grid-template-columns:repeat(3,1fr)}.cards,.grid2{grid-template-columns:1fr}
   h1{font-size:24px}}
-@media print{nav,.controls,.chips{display:none}body{background:#fff}.card{break-inside:avoid}}
+.gh-badges{display:flex;flex-direction:row;flex-wrap:nowrap;justify-content:center;align-items:center;gap:5px;margin:0 0 12px}
+.gh-badges img{display:block;flex:0 0 auto;width:auto;height:clamp(9px,calc((100cqw - 20px) / 23.45),20px)}
+@media print{nav,.controls,.chips,.gh-badges{display:none}body{background:#fff}.card{break-inside:avoid}}
 </style>
 </head>
 <body>
 <header>
   <div class="wrap">
+      <p class="gh-badges" id="cover-gh-badges" align="center" dir="auto"><script src="./gh_badges.js?v=1.0.16"></script></p>
     <div class="kicker">1951—1953 · 中国高等教育结构性重组</div>
     <h1 id="title"></h1>
     <p class="sub" id="sub"></p>
@@ -240,5 +243,6 @@ document.querySelectorAll('nav a').forEach(a=>a.addEventListener('click',()=>{
   a.classList.add('active');
 }));
 </script>
+  <script src="./gh_badges_refresh.js?v=1.0.16"></script>
 </body>
 </html>
