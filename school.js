@@ -241,6 +241,8 @@ function renderHero() {
   const head = el("div", "sch-hero-head");
   head.appendChild(el("h2", "sch-name", u.name_zh));
   if (u.name_en) head.appendChild(el("span", "sch-en", u.name_en));
+  // 标签与外链按钮绑定为一组：空间不够时整组一起换行，不拆开
+  const extra = el("div", "sch-head-extra");
   const badges = el("div", "sch-badges");
   const tiers = (u.tiers && u.tiers.length) ? u.tiers : [TIER_LABEL[topTier(u)]];
   for (const t of tiers) {
@@ -249,7 +251,7 @@ function renderHero() {
     badges.appendChild(b);
   }
   if (military) badges.appendChild(el("span", "sch-warn", "军队院校"));
-  head.appendChild(badges);
+  extra.appendChild(badges);
   // 外链操作区：地图定位 + 高报笔记院校介绍，统一为「图标 + 文字」按钮
   // （横向空间不足时由 CSS @container 隐藏文字、只留图标）
   const actions = el("div", "sch-actions");
@@ -259,6 +261,7 @@ function renderHero() {
   mapBtn.target = "_blank";
   mapBtn.rel = "noopener";
   mapBtn.setAttribute("aria-label", "在地图上查看位置");
+  mapBtn.title = "在地图上查看位置";
   mapBtn.innerHTML =
     '<svg viewBox="0 0 24 24" aria-hidden="true">' +
     '<path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" fill="currentColor"/>' +
@@ -271,13 +274,15 @@ function renderHero() {
   detail.target = "_blank";
   detail.rel = "noopener";
   detail.setAttribute("aria-label", "查看院校详细介绍");
+  detail.title = "点击看院校详细信息";
   detail.innerHTML =
     '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
     '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/>' +
     '<path d="M14 3v6h6"/></svg>' +
     '<span class="sch-btn-txt">点击看院校详细信息</span>';
   actions.appendChild(detail);
-  head.appendChild(actions);
+  extra.appendChild(actions);
+  head.appendChild(extra);
   hero.appendChild(head);
 
   const meta = el("dl", "sch-meta");
@@ -455,3 +460,9 @@ document.getElementById("sch-view-chips").addEventListener("click", (e) => {
 });
 
 boot();
+
+/* 院校历史时间轴全屏：复用通用 fullscreen.js 模块，进入/退出/尺寸变化时按新宽度重排 */
+FullscreenEnhance.init({
+  host: "#htl-host",
+  onLayout: function () { if (state.selected) renderTimeline(); }
+});

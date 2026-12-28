@@ -431,16 +431,26 @@
     tipEl.hidden = true;
   }
 
+  /* ---------- 视口高度：按实际布局测量 ----------
+   * CSS 视口高度随断点/全屏变化（桌面 320px / 移动端 240px / 全屏撑满），
+   * 不再用常量参与垂直居中，避免移动端内容偏移与全屏时留白。
+   */
+  let viewH = VIEW_H_FIXED;
+  function measureViewH() {
+    const h = viewportEl ? Math.round(viewportEl.clientHeight) : 0;
+    viewH = h > 0 ? h : VIEW_H_FIXED;
+  }
+
   /* ---------- 变换：平移 + 缩放（无限循环） ----------
-   * 容器高度固定（VIEW_H_FIXED），缩放不改变容器；内容垂直居中，
-   * 高倍时对称裁剪。渲染倍率 = zoom × BASE_SCALE（100% 即原 200% 尺寸）。
+   * 缩放不改变容器；内容垂直居中，高倍时对称裁剪。
+   * 渲染倍率 = zoom × BASE_SCALE（100% 即原 200% 尺寸）。
    */
   function applyTransform() {
     const scale = zoom * BASE_SCALE;
     // 纵向平移钳制：内容高于容器时可上下拖动，钳在可见范围附近
-    const maxPan = Math.max(0, (VIEW_H * scale - VIEW_H_FIXED) / 2 + 40);
+    const maxPan = Math.max(0, (VIEW_H * scale - viewH) / 2 + 40);
     panY = Math.max(-maxPan, Math.min(maxPan, panY));
-    const ty = (VIEW_H_FIXED - VIEW_H * scale) / 2 + panY;
+    const ty = (viewH - VIEW_H * scale) / 2 + panY;
     trackEl.style.transform = "translate3d(" + (-offset * scale).toFixed(2) + "px," + ty.toFixed(2) + "px,0) scale(" + scale + ")";
     if (zoomScaleEl) zoomScaleEl.textContent = Math.round(zoom * 100) + "%";
   }
@@ -503,9 +513,12 @@
       const leg = document.getElementById("tl-legend");
       if (!leg.dataset.bound) { leg.addEventListener("click", onLegendClick); leg.dataset.bound = "1"; } // 图例筛选（委托，一次）
       rebuildContent();
+      measureViewH();
       applyTransform();
       syncPausedBadge();
       updateSubtitle();
+      // 「全屏播放」所有设备均显示（悬浮于图表右上角），不再限于窄屏 / 触屏
+      if (fsFloatEl) fsFloatEl.hidden = false;
       subEl.hidden = false;   /* 加载完成才显示副标题；加载期间仅保留居中的 tl-loadbar */
       loadbarEl.hidden = true;
 
@@ -562,6 +575,8 @@
     }, 2500);
   }
   viewportEl.addEventListener("pointerdown", function (e) {
+    // 悬浮控件（全屏 / 退出）为视口内独立按钮：不进入拖拽 / tap / 指针捕获，避免吞掉 click
+    if (e.target && e.target.closest && e.target.closest(".tl-fs-float")) return;
     if (e.pointerType === "mouse" && e.button !== 0) return;
     // 触屏：双指落下 → 进入捏合缩放模式
     if (e.pointerType === "touch") {
@@ -671,6 +686,7 @@
   /* ---------- 双击复位（鼠标；触屏双击已在 tap 逻辑处理） ---------- */
   viewportEl.addEventListener("dblclick", function (e) {
     if (IS_TOUCH) return;
+    if (e.target && e.target.closest && e.target.closest(".tl-fs-float")) return;
     e.preventDefault();
     zoom = 1;
     panY = 0;
@@ -693,6 +709,36 @@
     clearTimeout(resumeTimer);
     paused = !paused;
     syncPausedBadge();
+  });
+
+  /* ---------- 全屏横屏播放（复用 fullscreen.js 通用模块） ----------
+   * 进入全屏即自动开始滚动（paused=false）；退出恢复进入前的播放/暂停状态。
+   */
+  const fsEnterBtn = document.getElementById("tl-fullscreen");
+  const fsExitBtn = document.getElementById("tl-exit-fullscreen");
+  const fsFloatEl = document.getElementById("tl-fs-float");
+  const sectionEl = document.querySelector(".timeline-section");
+  let fsWasPaused = false;
+
+  FullscreenEnhance.init({
+    host: sectionEl,
+    enterBtn: fsEnterBtn,
+    exitBtn: fsExitBtn,
+    floatEl: fsFloatEl,
+    onEnter: function () {
+      fsWasPaused = paused;
+      clearTimeout(resumeTimer);
+      paused = false;                 // 进入全屏即自动播放
+      syncPausedBadge();
+    },
+    onLeave: function () {
+      paused = fsWasPaused;
+      syncPausedBadge();
+    },
+    onLayout: function () {
+      measureViewH();
+      applyTransform();
+    }
   });
 
   modeBtns.forEach(function (btn) {

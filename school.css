@@ -23,14 +23,19 @@
 .sch-hero-head { display: flex; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
 .sch-name { margin: 0; font-size: 26px; letter-spacing: 1px; font-weight: 700; color: inherit; text-decoration: none; }
 .sch-en { font-size: 13px; color: var(--ink-3); margin-top: 6px; }
-.sch-badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.sch-badges { display: flex; gap: 6px; flex-wrap: wrap; }
 .sch-badge { color: #fff; border-radius: 6px; padding: 3px 10px; font-size: 12px; font-weight: 600; }
 .sch-warn { color: var(--brand); border: 1px dashed var(--brand); border-radius: 6px; padding: 2px 8px; font-size: 12px; }
+/* 标签 + 外链按钮绑定为同一组：横向放不下时整组一起换行，不出现「标签留在第一行、按钮单独掉到第二行」 */
+.sch-head-extra {
+  display: flex; align-items: center; gap: 10px;
+  flex: 1 1 auto; min-width: 0;
+}
 /* 外链操作区：地图定位（ditu.admans.cn）+ 院校详细介绍（zhibei.admans.cn）
  * 统一为「图标 + 文字」按钮；卡片横向空间不足时只保留图标 */
 .sch-actions {
   display: inline-flex; align-items: center; gap: 8px;
-  margin-left: auto; align-self: center;
+  margin-left: auto; align-self: center; flex: 0 0 auto;
 }
 .sch-map-btn,
 .sch-detail-btn {
@@ -45,10 +50,19 @@
 .sch-detail-btn svg { display: block; width: 15px; height: 15px; flex: 0 0 auto; }
 .sch-map-btn:hover,
 .sch-detail-btn:hover { background: var(--brand); color: #fff; }
-/* 容器查询：卡片横向放不下文字时只显示图标（不支持时回退为始终显示文字） */
+/* 容器查询：横向空间不够时优先只显示图标，避免按钮换行挤压校名与徽章
+ * 780px 阈值对应「校名+徽章+带文字按钮」刚好放不下的临界点；不支持时回退为始终显示文字 */
 .sch-hero-head { container-type: inline-size; }
-@container (max-width: 470px) {
+@container (max-width: 780px) {
   .sch-btn-txt { display: none; }
+  .sch-map-btn, .sch-detail-btn { padding: 7px 10px; } /* 图标态留出舒适点击区 */
+}
+/* 极窄屏：轻微压缩标签与图标按钮间距，保证标签与按钮同组同行不溢出 */
+@container (max-width: 340px) {
+  .sch-head-extra { gap: 6px; }
+  .sch-badges { gap: 4px; }
+  .sch-badge { padding: 3px 7px; }
+  .sch-map-btn, .sch-detail-btn { padding: 7px 8px; }
 }
 .sch-meta {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
@@ -82,6 +96,13 @@
 .htl.dragging { cursor: grabbing; user-select: none; }
 .htl:empty { display: none; }
 .htl-empty { padding: 40px 20px; text-align: center; color: var(--ink-3); }
+/* 院校历史时间轴 · 全屏宿主（通用全屏样式见 fullscreen.css） */
+.htl-fs-host { position: relative; }
+.htl-fs-host.is-fs .htl {
+  flex: 1 1 auto; height: auto; min-height: 0; margin: 0;
+  display: flex; align-items: center; /* 全屏时纵向居中时间轴 */
+}
+.htl-fs-host.is-fs .htl-inner { flex: 0 0 auto; }
 
 .htl-inner { position: relative; height: 400px; }
 /* 横线与卡片定位均以 --lineY（JS 按动态高度设置，相对 inner 顶）为基准。

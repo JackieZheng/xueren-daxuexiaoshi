@@ -1,0 +1,78 @@
+/* ============================================================
+ * 通用区块全屏模块 · fullscreen.css
+ * 供 index.html 主时间轴、school.html 院校历史时间轴等复用。
+ * 约定：
+ *   - 宿主容器加 .fs-host（竖屏需要自动旋转的再加 .fs-rotate-portrait）
+ *   - 悬浮「全屏」按钮放 .fs-float（或沿用 .tl-fs-float）内
+ *   - 退出按钮用 .fs-btn--exit（或 .tl-fs-btn--exit）
+ * 全屏态按钮相对视口内缩：宿主 padding 10/12 + 按钮 top 26 / right 28 → 距上/右各 16px
+ * ============================================================ */
+
+.fs-btn, .tl-fs-btn {
+  height: var(--tag-h, 26px); min-height: var(--tag-h, 26px); line-height: 1;
+  font-size: var(--tag-fs, 12px); color: var(--brand); border: 1px solid var(--brand);
+  background: rgba(176, 58, 46, 0.06); border-radius: 999px; padding: 0 var(--tag-px, 10px);
+  display: inline-flex; align-items: center; gap: 5px;
+  font-family: inherit; font-weight: 500; cursor: pointer;
+  transition: all .15s ease; -webkit-tap-highlight-color: transparent; flex: 0 0 auto;
+}
+.fs-btn svg, .tl-fs-btn svg { display: block; flex: 0 0 auto; }
+.fs-btn:hover, .tl-fs-btn:hover { border-color: var(--brand); background: rgba(176, 58, 46, 0.12); }
+.fs-btn:active, .tl-fs-btn:active { transform: scale(.96); }
+.fs-btn[hidden], .tl-fs-btn[hidden] { display: none; }
+.fs-btn--exit, .tl-fs-btn--exit {
+  color: #8a2b2b; border-color: rgba(138, 43, 43, 0.55); background: rgba(138, 43, 43, 0.06);
+}
+.fs-btn--exit:hover, .tl-fs-btn--exit:hover { background: rgba(138, 43, 43, 0.12); }
+
+/* 常规态：悬浮于目标区块右上角；不透明底色 + 轻阴影，避免下方气泡透色干扰文字 */
+.fs-float, .tl-fs-float {
+  position: absolute; top: 16px; right: 16px; z-index: 7;
+  display: flex; gap: 6px; pointer-events: none;
+}
+.fs-float > .fs-btn, .tl-fs-float > .tl-fs-btn {
+  pointer-events: auto; background: var(--card);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+.fs-float > .fs-btn:hover, .tl-fs-float > .tl-fs-btn:hover { background: rgba(176, 58, 46, 0.10); }
+.fs-float[hidden], .tl-fs-float[hidden] { display: none; }
+
+/* 全屏态：宿主 fixed 铺满视口，纵向 flex；悬浮层隐藏 */
+.fs-host.is-fs, .timeline-section.is-fs {
+  position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 999;
+  margin: 0; border: 0; border-radius: 0; padding: 0;
+  background: var(--card);
+  display: flex; flex-direction: column;
+}
+/* 全屏留白放在内层容器：横屏与竖屏旋转共用同一 padding，按钮 top26/right28 = 距视口 16px */
+.fs-host.is-fs > .fs-inner, .timeline-section.is-fs > .fs-inner {
+  padding: 10px 12px 12px;
+}
+.fs-host.is-fs .fs-float, .fs-host.is-fs .tl-fs-float,
+.timeline-section.is-fs .fs-float, .timeline-section.is-fs .tl-fs-float { display: none; }
+.fs-host.is-fs .fs-btn, .fs-host.is-fs .tl-fs-btn,
+.timeline-section.is-fs .fs-btn, .timeline-section.is-fs .tl-fs-btn { padding: 0 9px; }
+.fs-host.is-fs .fs-btn span, .fs-host.is-fs .tl-fs-btn span,
+.timeline-section.is-fs .fs-btn span, .timeline-section.is-fs .tl-fs-btn span { display: none; }
+
+/* 全屏态独立退出按钮：置于宿主右上角，与工具栏退出按钮一样距视口上/右各 16px */
+.fs-exit-bar { position: absolute; top: 26px; right: 28px; z-index: 8; }
+.fs-exit-bar[hidden] { display: none; }
+
+/* 全屏内容容器：旋转与布局都作用在宿主的子元素上，而非 :fullscreen 宿主本身。
+ * 原因：浏览器 UA 样式对全屏元素强制 transform:none!important，直接旋转宿主会失效；
+ * 旋转子元素即可绕过，实现纯 CSS 强制横屏 + 横向滚动，且系统全屏仍然生效。 */
+.fs-inner {
+  position: relative; flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0;
+}
+/* 设备竖屏：旋转内部容器 90° 按横屏布局铺满视口，横向滚动；
+ * 用户物理旋转手机后 orientation 变 landscape，旋转自动取消、恢复正常横屏 */
+@media (orientation: portrait) {
+  .fs-host.is-fs.fs-rotate-portrait > .fs-inner,
+  .timeline-section.is-fs.fs-rotate-portrait > .fs-inner {
+    position: absolute; left: 100vw; top: 0;
+    width: 100vh; height: 100vw;
+    transform: rotate(90deg); transform-origin: 0 0;
+    padding: 10px 12px 12px; background: var(--card);
+  }
+}

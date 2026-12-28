@@ -44,6 +44,7 @@ code { font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; font-si
 }
 .nav-back:hover { border-color: var(--brand); background: #fdf3f1; }
 .nav-title { font-size: 13px; color: var(--ink-3); letter-spacing: 1px; }
+.nav-short { display: none; } /* 窄屏简称：空间不足时替代完整文案，避免导航换行 */
 .lede { margin: 10px 0 0; color: var(--ink-2); font-size: 14px; line-height: 1.7; max-width: 860px; }
 .lede strong { color: var(--brand); }
 
@@ -242,9 +243,14 @@ main.wrap { padding-top: 20px; padding-bottom: 40px; }
   #search { min-width: 0; flex: 1 1 auto; }
   /* H1 标题不换行：移动端按视口等比缩放并留足右侧余量（右边距 ≥ 左边距），三页统一 */
   .site-header h1 { white-space: nowrap; font-size: clamp(16px, 6.3vw, 28px); letter-spacing: .5px; }
-  .site-nav { flex-wrap: wrap; gap: 8px; } /* 紧凑间距，常规宽度保持单行；极窄屏才折行防撑出 */
-  .nav-back { font-size: 12px; padding: 4px 9px; white-space: nowrap; }
-  .nav-title { font-size: 12px; letter-spacing: 0; white-space: nowrap; }
+  /* 顶部导航不换行：紧凑间距 + 横向滚动兜底；≤560px 自动切简称让四项单行放下 */
+  .site-nav {
+    flex-wrap: nowrap; gap: 8px; overflow-x: auto;
+    -webkit-overflow-scrolling: touch; scrollbar-width: none;
+  }
+  .site-nav::-webkit-scrollbar { display: none; }
+  .nav-back { font-size: 12px; padding: 4px 9px; white-space: nowrap; flex: 0 0 auto; }
+  .nav-title { font-size: 12px; letter-spacing: 0; white-space: nowrap; flex: 0 0 auto; }
   /* 层次筛选胶囊：单行横向滚动（「层次」标签固定），不再折 3 行占空间 */
   .filters {
     flex: 1 1 100%; flex-wrap: nowrap; overflow-x: auto;
@@ -254,6 +260,15 @@ main.wrap { padding-top: 20px; padding-bottom: 40px; }
   .filters::-webkit-scrollbar { display: none; }
   .filters-label { flex: 0 0 auto; } /* 不吸顶：随胶囊一起横向滚动，避免遮挡首个胶囊 */
   .filters .chip { flex: 0 0 auto; white-space: nowrap; }
+}
+/* 窄屏导航改用简称，四项保持单行；更窄时由上方 overflow-x 兜底，始终不折行 */
+@media (max-width: 560px) {
+  .nav-full { display: none; }
+  .nav-short { display: inline; }
+}
+@media (max-width: 360px) {
+  .site-nav { gap: 6px; }
+  .nav-back { padding: 4px 7px; }
 }
 
 /* ---------- 校史事件 · 横向时间轴 ---------- */
@@ -274,7 +289,9 @@ main.wrap { padding-top: 20px; padding-bottom: 40px; }
   height: var(--tag-h); min-height: var(--tag-h); line-height: 1;
   border: 0; background: #fff; color: var(--ink-2); font-size: var(--tag-fs);
   padding: 0 12px; cursor: pointer; transition: all .15s ease;
+  display: inline-flex; align-items: center; gap: 5px;
 }
+.tl-seg button svg { display: block; flex: 0 0 auto; }
 .tl-seg button.on { background: var(--brand); color: #fff; font-weight: 600; }
 .tl-status {
   height: var(--tag-h); min-height: var(--tag-h); line-height: 1;
@@ -360,7 +377,8 @@ main.wrap { padding-top: 20px; padding-bottom: 40px; }
   /* 头部纵向堆叠：标题上、控件下；控件与图例各占一行、单行横向排布 */
   .tl-head { flex-direction: column; align-items: stretch; gap: 8px; }
   .tl-mode-label { display: none; } /* 移动端省略「形态」字样，给控件让出单行空间 */
-  .tl-controls { flex-wrap: nowrap; justify-content: flex-start; gap: 6px; }
+  /* 允许换行：加入「全屏播放」后一行可能放不下，放得下仍是一行，不破坏原单行设计 */
+  .tl-controls { flex-wrap: wrap; justify-content: flex-start; gap: 6px; }
   /* 控件尺寸统一走 --tag-h / --tag-fs 标准，移动端仅收紧间距 */
   .tl-seg button { font-weight: 500; }
   .tl-seg button.on { font-weight: 600; }
@@ -376,4 +394,26 @@ main.wrap { padding-top: 20px; padding-bottom: 40px; }
   .tl-sub { line-height: 1.6; }
   /* 下拉选择器：可点且与标签视觉一致 */
   .metric select { min-height: var(--tag-h); }
+}
+
+/* ---------- 时间轴 · 全屏态的页内专属布局 ----------
+ * 通用全屏样式（按钮、悬浮层、fixed 铺满、竖屏旋转）已抽到 fullscreen.css 复用。
+ * 这里只保留主时间轴特有的头部控件 / 图例 / 视口撑满规则。
+ */
+/* 按钮相对时间轴视口内缩：padding 10/12 + 内缩 16 → 距视口上边 16px、右边 16px，不缩小时间轴 */
+.timeline-section.is-fs .tl-head {
+  flex: 0 0 auto;
+  position: absolute; top: 26px; right: 28px; z-index: 6;
+  margin: 0; justify-content: flex-end; gap: 8px;
+}
+.timeline-section.is-fs .tl-controls { gap: 8px; }
+.timeline-section.is-fs .tl-legend { display: none; } /* 全屏省空间，隐藏图例 */
+.timeline-section.is-fs .tl-title-wrap { display: none; } /* 全屏只留图标工具栏，隐藏标题/副标题 */
+.timeline-section.is-fs .tl-mode-label { display: none; }
+/* 全屏图标化：隐藏各按钮文字，只留图标（缩放百分比读数保留） */
+.timeline-section.is-fs .tl-status span,
+.timeline-section.is-fs .tl-seg button span { display: none; }
+.timeline-section.is-fs .tl-seg button { padding: 0 8px; }
+.timeline-section.is-fs .tl-viewport {
+  flex: 1 1 auto; height: auto; min-height: 0; margin: 0;
 }
