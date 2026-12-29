@@ -461,7 +461,10 @@ FullscreenEnhance.init({
     ctrl.setPaused(false);
   },
   onLeave: function () { ctrl.setPaused(fsWasPaused); },
-  onLayout: function () { if (state.selected) renderTimeline(); }
+  onLayout: function () {
+    if (state.selected) renderTimeline();
+    ctrl.refresh(); // 重测全屏视口高度，使时间轴内容上下居中
+  }
 });
 
 boot();

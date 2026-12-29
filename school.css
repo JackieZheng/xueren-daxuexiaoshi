@@ -90,7 +90,6 @@
 .htl-bar {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   margin-bottom: 8px; flex-wrap: wrap;
-  padding-right: 96px; /* 常规态给右上角「全屏」悬浮按钮留位，避免遮挡播放/缩放控件 */
 }
 .htl-bar-title { font-size: 13px; color: var(--ink-3); }
 .htl-controls { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
