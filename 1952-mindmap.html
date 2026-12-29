@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport">
+<title>1952年全国高等学校院系调整 · 院校调整思维导图 Ver:1.0.17</title>
+<style>
+:root{
+  --bg:#f6f4ef; --paper:#fff; --ink:#22303f; --muted:#66727e; --line:#e3ddd2;
+  --navy:#1f3a5f; --navy-soft:#eaf0f8; --brick:#b3472a; --brick-soft:#fdf0ea;
+  --teal:#216b64; --teal-soft:#e9f5f2; --gold:#a9761c; --gold-soft:#fcf5e5;
+  --purple:#6b4e8a; --purple-soft:#f3eef8; --slate:#52606d; --slate-soft:#eef1f4;
+  --shadow:0 2px 10px rgba(31,58,95,.08); --shadow-hi:0 6px 20px rgba(31,58,95,.16);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);
+  font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;font-size:13px;
+  overscroll-behavior:none}
+body{height:100dvh;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+button,input,select{font:inherit;color:inherit}
+/* header */
+header{flex:0 0 auto;height:64px;background:linear-gradient(120deg,#1f3a5f,#2d517c 65%,#3b668f);color:#fff;
+  display:flex;align-items:center;justify-content:space-between;padding:0 22px;box-shadow:var(--shadow);position:relative;z-index:20}
+.brand{display:flex;align-items:baseline;gap:12px;min-width:0}
+.brand h1{margin:0;font-size:17px;font-weight:700;letter-spacing:.02em;white-space:nowrap}
+.brand .sub{font-size:11px;color:#cfe0f2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stats{display:flex;gap:14px;align-items:center;flex-shrink:0}
+.stat{text-align:center;line-height:1.2}
+.stat b{display:block;font-size:15px;color:#fff}
+.stat span{font-size:10px;color:#c8daf0}
+/* toolbar */
+.toolbar{flex:0 0 auto;height:48px;background:var(--paper);border-bottom:1px solid var(--line);
+  display:flex;align-items:center;gap:10px;padding:0 18px;position:relative;z-index:19;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.toolbar::-webkit-scrollbar{display:none}
+.seg{display:flex;background:#f0eee9;border-radius:8px;padding:3px;gap:2px;flex-shrink:0}
+.seg button{border:0;background:transparent;padding:6px 13px;border-radius:6px;cursor:pointer;color:var(--muted);font-weight:600;white-space:nowrap}
+.seg button.on{background:var(--navy);color:#fff;box-shadow:0 1px 4px rgba(31,58,95,.25)}
+.tb-label{font-size:11px;color:var(--muted);white-space:nowrap;flex-shrink:0}
+select,input[type=search]{border:1px solid var(--line);background:#fff;border-radius:7px;padding:6px 10px;outline:none;flex-shrink:0}
+select:focus,input[type=search]:focus{border-color:var(--navy)}
+input[type=search]{width:170px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:7px;padding:6px 10px;cursor:pointer;white-space:nowrap;flex-shrink:0}
+.btn:hover{border-color:var(--navy);color:var(--navy)}
+.btn.on{background:var(--teal-soft);border-color:var(--teal);color:var(--teal);font-weight:600}
+.legend{display:flex;gap:10px;margin-left:auto;flex-shrink:0;align-items:center}
+.lg{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:3px;display:inline-block}
+/* main */
+#main{position:relative;flex:1 1 auto;min-height:0;height:auto;overflow:hidden}
+#canvas{position:absolute;inset:0;cursor:grab;background-image:radial-gradient(#dcd6ca 1px,transparent 1px);background-size:22px 22px;
+  touch-action:none;overscroll-behavior:none}
+#canvas.drag{cursor:grabbing}
+#scene{position:absolute;left:0;top:0;transform-origin:0 0;width:2400px;height:2600px}
+#edges{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+#nodes{position:absolute;left:0;top:0}
+/* mindmap nodes */
+.root{position:absolute;border-radius:14px;background:linear-gradient(135deg,#1f3a5f,#345d8a);color:#fff;
+  padding:18px 20px;box-shadow:var(--shadow-hi);width:270px;border:3px solid #fff}
+.root .kick{font-size:10px;letter-spacing:.18em;color:#cfe0f2;margin-bottom:6px}
+.root h2{margin:0;font-size:19px;line-height:1.35;font-weight:700}
+.root p{margin:8px 0 0;font-size:11px;color:#dce9f7;line-height:1.5}
+.branch{position:absolute;border-radius:10px;background:var(--paper);border:2px solid var(--navy);
+  box-shadow:var(--shadow);padding:9px 12px;cursor:pointer;min-width:172px;transition:.16s}
+.branch:hover{transform:translateY(-2px);box-shadow:var(--shadow-hi)}
+.branch .bt{font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:8px;white-space:nowrap}
+.branch .bc{font-size:10px;color:var(--muted);margin-top:2px}
+.branch .num{font-size:10px;background:var(--navy-soft);color:var(--navy);border-radius:9px;padding:1px 7px;font-weight:700}
+.branch.focus{box-shadow:0 0 0 4px rgba(31,58,95,.18),var(--shadow-hi)}
+.branch[data-region="华北"]{border-color:var(--brick)} .branch[data-region="华北"] .num{background:var(--brick-soft);color:var(--brick)}
+.branch[data-region="东北"]{border-color:var(--gold)} .branch[data-region="东北"] .num{background:var(--gold-soft);color:var(--gold)}
+.branch[data-region="华东"]{border-color:var(--navy)} .branch[data-region="华东"] .num{background:var(--navy-soft);color:var(--navy)}
+.branch[data-region="中南"]{border-color:var(--teal)} .branch[data-region="中南"] .num{background:var(--teal-soft);color:var(--teal)}
+.branch[data-region="西南"]{border-color:var(--purple)} .branch[data-region="西南"] .num{background:var(--purple-soft);color:var(--purple)}
+.branch[data-region="西北"]{border-color:var(--slate)} .branch[data-region="西北"] .num{background:var(--slate-soft);color:var(--slate)}
+.branch[data-region="总体概览"]{border-color:var(--teal)} .branch[data-region="总体概览"] .num{background:var(--teal-soft);color:var(--teal)}
+.card{position:absolute;background:var(--paper);border:1px solid var(--line);border-left:4px solid var(--navy);
+  border-radius:8px;padding:7px 10px;box-shadow:var(--shadow);cursor:pointer;transition:.14s;min-width:212px;max-width:268px}
+.card:hover{transform:translateX(3px);box-shadow:var(--shadow-hi);border-color:var(--navy)}
+.card.sel{box-shadow:0 0 0 3px rgba(179,71,42,.22),var(--shadow-hi);background:#fffdf8}
+.card.hl{box-shadow:0 0 0 3px rgba(33,107,100,.3),var(--shadow-hi);background:#f1faf8}
+.card.role-comprehensive{border-left-color:var(--navy)}
+.card.role-engineering{border-left-color:var(--brick)}
+.card.role-new{border-left-color:var(--teal)}
+.card.role-normal{border-left-color:var(--gold)}
+.card .cn{font-size:12.5px;font-weight:700;line-height:1.35;display:flex;align-items:center;gap:6px}
+.card .cn .star{color:var(--gold);font-size:11px}
+.card .cm{font-size:10px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .flow{font-size:10px;color:var(--teal);margin-top:3px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini{position:absolute;background:var(--paper);border:1px solid var(--line);border-radius:7px;padding:6px 10px;
+  box-shadow:var(--shadow);width:610px;font-size:11px;line-height:1.5;color:var(--ink);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:34px}
+.mini b{color:var(--navy)}
+.mini .mt{font-weight:700;font-size:11px;color:var(--teal);margin-right:8px;display:inline}
+.mini ul{margin:4px 0 0;padding-left:16px}
+.mini li{margin:2px 0}
+/* detail panel */
+#detail{position:absolute;right:0;top:0;bottom:0;width:380px;background:var(--paper);border-left:1px solid var(--line);
+  box-shadow:-4px 0 18px rgba(31,58,95,.08);z-index:15;overflow-y:auto;transition:transform .22s;transform:translateX(100%)}
+#detail.open{transform:translateX(0)}
+#detail .dh{padding:16px 18px;background:linear-gradient(120deg,#1f3a5f,#315780);color:#fff;position:sticky;top:0;z-index:2}
+#detail .dh h3{margin:0;font-size:16px;line-height:1.4}
+#detail .dh .meta{font-size:11px;color:#cfe0f2;margin-top:5px}
+#detail .close{position:absolute;right:12px;top:12px;background:rgba(255,255,255,.16);border:0;color:#fff;
+  width:26px;height:26px;border-radius:6px;cursor:pointer;font-size:16px;line-height:1}
+#detail .db{padding:14px 18px 30px}
+.sec{margin-bottom:14px}
+.sec h4{margin:0 0 6px;font-size:12px;color:var(--navy);border-left:3px solid var(--brick);padding-left:7px;display:flex;align-items:center;gap:6px}
+.sec p{margin:0;font-size:12px;line-height:1.7;color:#334155}
+.sec ul{margin:0;padding-left:16px}
+.sec li{font-size:12px;line-height:1.65;margin-bottom:5px;color:#334155}
+.tags{display:flex;flex-wrap:wrap;gap:5px}
+.tag{font-size:10px;padding:2px 7px;border-radius:10px;background:var(--navy-soft);color:var(--navy);font-weight:600}
+.linkchip{display:inline-block;border:1px solid var(--line);background:var(--teal-soft);color:var(--teal);
+  border-radius:5px;padding:0 5px;font-size:11px;cursor:pointer;font-weight:600;margin:0 2px}
+.linkchip:hover{background:var(--teal);color:#fff}
+.relitem{font-size:11.5px;line-height:1.6;padding:6px 8px;border-radius:6px;background:#f8f7f4;margin-bottom:5px;border-left:3px solid var(--teal)}
+.relitem .rt{font-weight:700;color:var(--navy)}
+.relitem .rd{color:var(--muted)}
+/* network hint & zoom */
+#zoom{position:absolute;left:16px;bottom:16px;display:flex;gap:6px;z-index:14}
+#zoom button{width:32px;height:32px;border:1px solid var(--line);background:var(--paper);border-radius:7px;cursor:pointer;
+  box-shadow:var(--shadow);font-size:16px;font-weight:700}
+#zoom button:hover{border-color:var(--navy);color:var(--navy)}
+#hint{position:absolute;left:16px;top:14px;font-size:11px;color:var(--muted);background:rgba(255,255,255,.9);
+  border:1px solid var(--line);border-radius:7px;padding:6px 10px;z-index:14;pointer-events:none;box-shadow:var(--shadow)}
+#netLegend{position:absolute;right:396px;bottom:16px;background:rgba(255,255,255,.94);border:1px solid var(--line);
+  border-radius:8px;padding:8px 12px;z-index:14;display:none;box-shadow:var(--shadow);font-size:11px;line-height:1.9;color:var(--muted)}
+#netLegend.on{display:block}
+/* network nodes */
+.nnode{position:absolute;background:var(--paper);border:1.5px solid var(--navy);border-radius:8px;
+  padding:5px 9px;box-shadow:var(--shadow);cursor:pointer;white-space:nowrap;font-size:11.5px;font-weight:600;
+  max-width:168px;overflow:hidden;text-overflow:ellipsis;
+  transform:translate(-50%,-50%);transition:opacity .15s,box-shadow .15s}
+.nnode.role-comprehensive{border-color:var(--navy);color:var(--navy)}
+.nnode.role-engineering{border-color:var(--brick);color:var(--brick)}
+.nnode.role-new{border-color:var(--teal);color:var(--teal);background:#f2faf8}
+.nnode.role-abolished{border-color:var(--purple);color:var(--purple)}
+.nnode.role-external{border-color:#94a3b8;color:#475569;font-weight:500;background:#fafaf9}
+.nnode.dim{opacity:.12}
+.nnode.hot{box-shadow:0 0 0 3px rgba(33,107,100,.3);z-index:5}
+.ne{transition:opacity .15s;pointer-events:auto}
+.ne.dim{opacity:.06}
+.ne.hot{stroke-width:2.4;opacity:.95}
+#scene.net{width:1660px;height:1300px}
+#detailMask{position:absolute;inset:0;background:rgba(31,58,95,.34);z-index:14;display:none}
+#detailMask.on{display:block}
+/* 全屏态右上角关闭按钮（手机无 Esc 键时退出） */
+#fsExit{position:fixed;top:10px;right:10px;z-index:9999;width:34px;height:34px;border:1px solid var(--line);border-radius:7px;
+  background:var(--paper);color:var(--navy);font-size:20px;line-height:1;display:none;align-items:center;justify-content:center;
+  cursor:pointer;box-shadow:var(--shadow);padding:0}
+#fsExit:hover{border-color:var(--navy)}
+body:fullscreen #fsExit,body:-webkit-full-screen #fsExit{display:flex}
+/* 头部宽度不足时按 ①统计 → ②副标题 → ③标题前缀 依次隐藏 */
+@media(max-width:1240px){.stats{display:none}}
+@media(max-width:900px){.brand .sub{display:none}}
+@media(max-width:520px){.h1-prefix{display:none}}
+@media(max-width:1100px){.legend{display:none}#detail{width:330px}#netLegend{right:346px}}
+/* 移动端适配：头部/工具栏自适应换行、详情抽屉改底部弹层、触摸手势 */
+@media(max-width:700px){
+  header{height:auto;min-height:54px;padding:10px 14px}
+  .brand{display:block;width:100%}
+  .brand h1{font-size:14px;line-height:1.35;white-space:normal}
+  .brand .sub{display:none}
+  .toolbar{height:auto;flex-wrap:wrap;gap:7px;padding:9px 12px;overflow-x:visible}
+  .seg{width:100%;justify-content:space-between}
+  .seg button{flex:1 1 0;padding:7px 4px;font-size:12px;text-align:center}
+  .tb-label,.legend{display:none!important}
+  select,input[type=search]{flex:1 1 130px;min-width:0;width:auto;padding:7px 8px;font-size:12px}
+  .btn{flex:0 0 auto;padding:7px 10px;font-size:12px}
+  #hint{font-size:10px;max-width:calc(100% - 140px);padding:5px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;top:10px;left:10px}
+  #zoom{left:10px;bottom:10px;gap:6px}
+  #zoom button{width:38px;height:38px;font-size:18px}
+  #fsExit{width:38px;height:38px;font-size:22px}
+  #netLegend{display:none!important}
+  #detailMask.on{display:block}
+  #detail{top:auto;bottom:0;left:0;right:0;width:100%!important;height:76%;border-left:0;border-top:1px solid var(--line);
+    border-radius:14px 14px 0 0;box-shadow:0 -6px 24px rgba(31,58,95,.18);transform:translateY(100%)}
+  #detail.open{transform:translateY(0)}
+  #detail .dh{border-radius:14px 14px 0 0;touch-action:none}
+  #detail .dh h3{font-size:15px;padding-right:34px}
+  #detail .close{right:12px;top:12px;width:34px;height:34px;font-size:20px}
+  #detail .db{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+}
+@media(hover:none){
+  .branch:hover,.card:hover{transform:none}
+}
+</style>
+</head>
+<body>
+<button id="fsExit" type="button" aria-label="退出全屏">×</button>
+<header>
+  <div class="brand">
+    <h1><span class="h1-prefix">1952 年全国高等学校院系调整 · </span>院校调整思维导图</h1>
+    <span class="sub">以培养工业建设人才和师资为重点，发展专门学院，整顿和加强综合性大学</span>
+  </div>
+  <div class="stats">
+    <div class="stat"><b>211 → 182</b><span>高校总数</span></div>
+    <div class="stat"><b>55 → 14</b><span>综合大学</span></div>
+    <div class="stat"><b>44 所</b><span>逐校明细</span></div>
+    <div class="stat"><b id="statRel">190 条</b><span>院校关系</span></div>
+  </div>
+</header>
+<div class="toolbar">
+  <div class="seg" id="viewSeg">
+    <button class="on" data-view="mind">思维导图</button>
+    <button data-view="net">院校关系网络</button>
+  </div>
+  <span class="tb-label">筛选</span>
+  <select id="regionSel"><option value="全部">全部大区</option><option>华北</option><option>东北</option><option>华东</option><option>中南</option><option>西南</option><option>西北</option></select>
+  <select id="typeSel"><option value="全部">全部关系</option><option value="调出">系科调出</option><option value="合并组建">合并组建</option><option value="撤销分流">撤销分流</option><option value="整体并入">整体并入</option><option value="后续迁并">后续迁并</option></select>
+  <input id="search" placeholder="搜索院校，如 燕京大学" type="search">
+  <button class="btn" id="coreBtn" title="仅显示关键院校与新建院校之间的关系">核心关系</button>
+  <button class="btn" id="fitBtn">适应画布</button>
+  <div class="legend">
+    <span class="lg"><i class="dot" style="background:var(--navy)"></i>综合大学</span>
+    <span class="lg"><i class="dot" style="background:var(--brick)"></i>工科</span>
+    <span class="lg"><i class="dot" style="background:var(--teal)"></i>新建专门学院</span>
+    <span class="lg"><i class="dot" style="background:var(--purple)"></i>撤销拆分</span>
+  </div>
+</div>
+<div id="main">
+  <div id="hint">拖拽平移 · 滚轮缩放 · 点击卡片查看详情 · 点击大区可聚焦</div>
+  <div id="canvas"><div id="scene"><svg id="edges"></svg><div id="nodes"></div></div></div>
+  <div id="netLegend"></div>
+  <div id="zoom"><button id="zin">+</button><button id="zout">−</button><button id="zreset" title="重置">⟲</button></div>
+  <div id="detailMask"></div>
+  <aside id="detail"><div class="dh" id="dhandle"><button class="close" id="dclose">×</button><h3 id="dtitle"></h3><div class="meta" id="dmeta"></div></div><div class="db" id="dbody"></div></aside>
+</div>
+<script>
+const OVERVIEW = {"title":"1952年全国高等学校院系调整·逐校整理","subtitle":"1951年起步 · 1952年全面展开 · 1953年底基本完成","stats":[["211所","调整前全国高校"],["201所","1952年底"],["182所","1953年基本完成后"],["3/4","全国高校参与调整"],["14所","调整后综合大学"],["全部裁撤","私立及教会大学"]],"principle":"以培养工业建设人才和师资为重点，发展专门学院，整顿和加强综合性大学","methods":["以大行政区为单位，在本大区内统一布局与调配系科","取消大学中的学院建制，校—院—系三级改为校—系两级，按专业培养人才","从综合大学调出工、农、医、师范、政法、财经等科，或新建专门学院，或并入同类学院","私立高校（含教会大学）全部裁撤，系科、师生、校舍与设备并入公立高校","同步实行全国统一招生（1952年）与毕业生统一分配制度"],"timeline":[["1950.06","第一次全国高等教育会议提出「初步调整全国公私立高等学校或其某些院系」"],["1951.11","全国工学院院长会议拟订工学院调整方案，揭开院系调整序幕"],["1952.04.16","政务院批准公布《全国工学院调整方案》，《人民日报》发表社论"],["1952.05","教育部制定《1952年全国院系调整方案》"],["1952.06—08","京津高等学校院系调整办公室、华东区高等学校院系调整委员会相继成立；7月28日华东下达设置方案"],["1952.09.24","《人民日报》发表《全国高等学校院系调整基本完成》社论；9—10月各校按新系科开学"],["1953","以中南区为重点继续调整，西北、西南规模较小；年底基本结束"]],"composition":[["综合大学",14],["工业院校",39],["师范院校",31],["农林院校",29],["医药院校",29],["艺术院校",15],["语文院校",8],["财经院校",6],["体育院校",5],["政法院校",4],["少数民族院校",2]],"evaluation":["成效：建成以苏联模式为蓝本的专门学院体系，钢铁、地质、矿业、石油、航空、水利、化工等单科院校补齐了旧中国工程技术教育的短板，支撑「一五」计划156项重点工程的人才需求；师范院校体系同步成型。","问题：时任高教部部长马叙伦1953年《关于综合大学的方针和任务的报告》指出，调整存在「过急」毛病，部分院校「未能照顾到某些大学的原有的优点与系科特长」，甚至「把某些重要系科连根拔掉」。","结构影响：多学科综合大学由55所降至14所；理、工科教授约3/4调离本校；文科招生占比由约1/3降至约1/7；社会学、政治学等学科一度取消。浙江大学、南京大学、厦门大学、武汉大学、中山大学被称为「五大母校」，系科被抽调最多。"]};
+const SCHOOLS = [{"name":"北京大学","region":"华北","kind":"文理综合大学","tags":["综合大学","调出为主","调入为主","迁址"],"before":"文、理、工、农、法、医6个学院","out":["工学院并入清华大学","农学院与清华农学院、华北大学农学院合组北京农业大学（今中国农业大学）","医学院独立为北京医学院（今北京大学医学部）","法学院法律系、政治系参与组建北京政法学院（今中国政法大学）；经济系财经部分参与组建中央财经学院","地质学系与清华、天大、唐山铁道学院地质系科合组北京地质学院（今中国地质大学）","教育系此前已并入北京师范大学"],"in":["清华大学文学院、理学院及部分系科并入","燕京大学文、理科各系并入（1952年9月燕大撤销）","哲学系接收南京大学、武汉大学、中山大学哲学系力量"],"after":"调整为文理综合大学，设12个系，取消学院建制；由城内沙滩迁入原燕京大学校址（燕园）","src":"北京大学校史、清华大学校史、燕京大学校史"},{"name":"清华大学","region":"华北","kind":"多科性工业大学","tags":["工科大学","调出为主","调入为主"],"before":"理、工、文、法、农5个学院","out":["文学院、理学院大部并入北京大学（地学系地质组→北京地质学院，地理组→北大）","法学院政治系与北大、燕京政治法律系及辅仁大学社会系民政组合组北京政法学院；经济系财经部分→中央财经学院，理论部分→北大；社会学系取消","农学院与北大农学院、华北大学农学院合组北京农业大学","航空工程学院调出，与北京工业学院、四川大学航空系合组北京航空学院","化工系（除石油专业暂留）转入天津大学；采矿系采煤组→中国矿业学院；地质组→北京地质学院；石油系参与组建北京石油学院"],"in":["北京大学工学院、燕京大学工科各系并入","察哈尔工业学院水利系、天津大学采矿系二年级及石油钻探/炼制组、北京铁道学院材料鉴定专修科等调入"],"after":"由多院制综合大学转为多科性工业大学，保留土木、水利、建筑、机械、动力、电机等传统工科；1952年蒋南翔任校长","src":"清华大学校史（清华法学院沿革、校史连载之十二）"},{"name":"燕京大学","region":"华北","kind":"撤销·一分为八","tags":["撤销拆分","调出为主"],"before":"教会大学，1951年12月由教育部接管改称国立燕京大学，设文、理、法、工、教育等院系","out":["机械、土木、化工系→清华大学","教育系→北京师范大学","民族系→中央民族学院；劳动系→中央劳动干部学校；政治系→中央政法干校","经济系→中央财经学院；音乐系→中央音乐学院","其余文、理科各系并入北京大学"],"in":[],"after":"1952年9月撤销，校址（燕园）归北京大学；宗教学院已于1950年独立，后为燕京神学院","src":"燕京大学校史、北京大学校史"},{"name":"辅仁大学","region":"华北","kind":"撤销·主体并入","tags":["撤销拆分","调出为主"],"before":"教会大学","out":["主体并入北京师范大学，校址即今北师大北校","社会系民政组参与组建北京政法学院；经济等系科财经部分参与组建中央财经学院"],"in":[],"after":"1952年撤销；同期北师大还接收市体育专科学校、中国大学理学院、燕京大学教育系、中国人民大学教育研究室等","src":"北京师范大学校史、清华大学法学院沿革"},{"name":"北京师范大学","region":"华北","kind":"师范大学","tags":["调入为主"],"before":"师范类院校","out":["体育系及体育专修科支援组建华东体育学院（今上海体育学院）等（属同期师范体系调配）"],"in":["辅仁大学主体并入（含校址）","燕京大学教育系、北京大学教育系（1949年先行）、中国大学理学院、市体育专科学校、中国人民大学教育研究室及教育专修班等并入"],"after":"教师增至340余人、在校生2300余人，成为独立建制的重点师范大学","src":"北京师范大学校史"},{"name":"中国人民大学","region":"华北","kind":"新型综合性大学（未参与拆分）","tags":["综合大学","保留"],"before":"1950年10月以华北大学为基础，合并中国政法大学、调来华北人民革命大学部分干部组建","out":["教育研究室及教育专修班调至北京师范大学"],"in":["接收部分高校财经、政法系科力量（如山西大学法学院改称财经学院后划归）"],"after":"1952年底设9个系、38个教研室及1个编译室，为新中国第一所新型大学，未作拆分","src":"中国人民大学校史"},{"name":"北京工业学院（今北京理工大学）","region":"华北","kind":"工科专门学院","tags":["工科大学","调出为主","调入为主","更名"],"before":"前身为华北大学工学院，1951年11月更名北京工业学院；1950年9月原中法大学校本部及数理化三系并入","out":["1952年8月冶金系、采矿系及钢铁机械专修科调出参与组建北京钢铁学院","10月采矿及冶金专修科43人调中南矿冶学院","11月航空工程系689人调往北京航空学院"],"in":["1949—1951年并入中法大学校本部及数理化三系"],"after":"保留国防工业相关工科，1988年更名为北京理工大学","src":"北京理工大学校史"},{"name":"北京协和医学院（中国协和医学院）","region":"华北","kind":"隶属关系变更","tags":["隶属变更"],"before":"1917年创办，1951年由教育部、卫生部接管，改名中国协和医学院","out":["未被拆分并入他校"],"in":[],"after":"1952年起划归中央人民革命军事委员会建制；1953年停止招生转向干部进修；1956年划归卫生部，1957年与中国医学科学院合并","src":"《北京协和医学院章程》（教育部核准）"},{"name":"南开大学","region":"华北","kind":"文理综合大学","tags":["综合大学","调出为主","调入为主"],"before":"文、理、工、商、法等学院","out":["工学院并入天津大学","教育系并入北京师范大学","部分财经系科参与组建中央财经学院"],"in":["天津大学数学系、物理系调入","津沽大学数学、物理系及贸易、会计、企业管理等系调入"],"after":"定为文理综合大学，设14个系、18个专业、3个专修科；学生1634人、教师277人","src":"南开大学校史、天津大学校史"},{"name":"天津大学","region":"华北","kind":"多科性工业大学","tags":["工科大学","调出为主","调入为主","迁址"],"before":"1951年北洋大学与河北工学院合并为天津大学，调整前设理、工两院共11个系","out":["数学系、物理系→南开大学","地质组→北京地质学院；冶金系及采矿系金属矿组→北京钢铁学院","采矿系采石油组→清华大学石油工程系（后北京石油学院）；采煤组→中国矿业学院","化工系石油炼制、机械、勘探组→北京石油学院","航空系（1951年先行）→清华大学航空学院（后北航）","此后陆续调出：电信系→北京邮电学院；农田水利及土壤改良专业→武汉水利学院；测量专业→武汉测绘学院；矿冶工程系→河北矿冶学院；纺织工程系→河北纺织工学院；化工系造纸专业→天津轻工业学院；农田水利、测量等继续外调"],"in":["南开大学工学院、津沽大学工学院并入","清华大学、北京大学、燕京大学、唐山铁道学院化工系，北京铁道学院建筑工程系等并入"],"after":"转为多科性工业大学，迁入南开区七里台新校址（今卫津路校区）；先后调出十几个系组，被称为新中国工科院校的「孵化器」","src":"天津大学校史《那些年，从天大调出的院系》"},{"name":"津沽大学（今河北大学）","region":"华北","kind":"撤销·系科分流","tags":["撤销拆分","调出为主"],"before":"私立津沽大学（1951年改为国立）","out":["工学院并入天津大学","数学、物理系及贸易、会计、企业管理等系并入南开大学","师范部独立为河北师范学院，后发展为河北大学"],"in":[],"after":"1952年撤销建制，系科分归天大、南开及河北师范体系","src":"天津大学校史、南开大学校史"},{"name":"唐山铁道学院（今西南交通大学）","region":"华北","kind":"工科院校·系科支援","tags":["调出为主","工科大学"],"before":"铁道类工科院校","out":["地质系科参与组建北京地质学院","冶金系科参与组建北京钢铁学院","采矿系参与组建北京矿业学院","化工系调入天津大学"],"in":[],"after":"主体保留铁道工科，1972年迁四川峨眉，后为西南交通大学","src":"中国高校院系调整综述、天津大学校史"},{"name":"山西大学","region":"华北","kind":"撤销建制·一分为多","tags":["撤销拆分","调出为主"],"before":"文、理、工、医、法5个学院（另设农学院）","out":["文、理两院合并改称山西师范学院（1959年重建山西大学，1961年与山西师范学院合并）","工学院冶金工程系→北京钢铁学院；纺织、采矿两系→西北工学院","工学院其余机械、电机、土木、化工4系独立建校（今太原理工大学）","医学院独立建院（今山西医科大学）；农学院独立建院","法学院改称财经学院，后划归中国人民大学；原法律系1949年已并入北京大学"],"in":[],"after":"1952年撤销山西大学建制，1959年重建","src":"山西大学校史"},{"name":"北京「八大学院」","region":"华北","kind":"1952年集中新建的8所专门学院","tags":["新建","工科大学","专门学院"],"before":"1952年中央有关部门在北京西北郊划定「学院区」，集中新建第一批8所单科性专门学院，次年学院路通车","out":[],"in":["北京医学院 ← 北京大学医学院独立建院（今北京大学医学部）","北京航空学院 ← 清华大学航空工程学院、四川大学航空系、北京工业学院航空系（1952.10.25成立，今北航）","北京钢铁学院 ← 北京工业学院、唐山铁道学院、山西大学工学院、西北工学院等冶金系科，及北京工业学院采矿/钢铁机械、天津大学采矿系金属组（今北京科技大学）","北京地质学院 ← 北京大学、清华大学、天津大学、唐山铁道学院地质系科（今中国地质大学）","北京石油学院 ← 清华大学石油系、化工系为基础，汇合天津大学、北京大学等部分专业（今中国石油大学）","北京矿业学院 ← 焦作工学院、清华大学采矿系、北洋大学采矿系、唐山铁道学院采矿系，自天津迁北京（今中国矿业大学）","北京农业机械化学院 ← 北京农业大学机械系、北京机耕学校及农业专科学校（今中国农业大学）","北京林学院 ← 北京大学、北京农业大学、河北农业大学森林系及清华大学相关专业（今北京林业大学）"],"after":"八校按行业分工培养专才，1952年暑期招生开学，是院系调整「发展专门学院」的标志性成果","src":"中国教育网《「八大学院」与新中国高等教育格局构建》、北航/北林校史"},{"name":"北京政法学院／中央财经学院","region":"华北","kind":"1952年新建政法、财经专门学院","tags":["新建","专门学院"],"before":"财经、政法系科原分散于京津多所高校","out":[],"in":["北京政法学院（今中国政法大学）← 北大、清华、燕京政治法律系及辅仁大学社会系民政组等","中央财经学院 ← 北大、清华、燕京、辅仁财经系科与中央财政学院各系科合并"],"after":"按苏联模式单独设院，文法财经学科集中重组","src":"清华大学法学院沿革、中国政法大学校史"},{"name":"哈尔滨工业大学","region":"东北","kind":"重工业工科大学（学习苏联前沿）","tags":["工科大学","调出为主","隶属变更"],"before":"1950年10月由中长铁路移交新中国；1951年按刘少奇指示制定《哈工大改进计划》","out":["铁路建筑系→东北铁道学院","冶金、采矿系→东北工学院（今东北大学）","化工系→大连工学院（今大连理工大学）"],"in":[],"after":"1952年10月划归第一机械工业部，由教育部与一机部双重领导；保留土木建筑、电气工程、机械制造3系，以培养重工业工程师和高校理工师资为主","src":"哈尔滨工业大学校史"},{"name":"东北工学院（今东北大学）","region":"东北","kind":"工科专门学院","tags":["新建","工科大学","调入为主"],"before":"以原东北大学工学院为基础组建","out":[],"in":["哈尔滨工业大学冶金系、采矿系等调入"],"after":"成为东北区冶金、采矿类工科主体，1993年复名东北大学","src":"哈尔滨工业大学校史、东北大学校史"},{"name":"大连工学院（今大连理工大学）","region":"东北","kind":"工科专门学院","tags":["新建","工科大学","调入为主"],"before":"1949年创建的关东工学院，1950年更名大连工学院","out":[],"in":["哈尔滨工业大学化工系等调入"],"after":"东北区化工与多科性工科基地，1988年更名大连理工大学","src":"哈尔滨工业大学校史、大连理工大学校史"},{"name":"沈阳农学院（今沈阳农业大学）","region":"东北","kind":"新建农学院","tags":["新建","专门学院","调入为主"],"before":"1952年新建","out":[],"in":["复旦大学农学院农艺、园艺、农化3系调至沈阳组建","东北农学院部分系科支援"],"after":"东北区重要农业高校，1985年更名沈阳农业大学","src":"复旦大学校史、沈阳农业大学校史"},{"name":"东北林学院（今东北林业大学）","region":"东北","kind":"新建林学院","tags":["新建","专门学院","调入为主"],"before":"1952年10月东北人民政府东府(52)教字第2857号文决定成立，11月20日正式挂牌","out":[],"in":["东北农学院森林系为基础","浙江大学农学院森林系整体调入（南才北调）","黑龙江农业专科学校森林科并入"],"after":"建院初与东北农学院暂不分开、统一领导；1956年起独立办学，1985年更名东北林业大学","src":"东北林业大学校史档案《学参天地 德合自然》"},{"name":"东北农学院／东北师范大学等","region":"东北","kind":"东北区农、师、交运体系重组","tags":["新建","调入为主"],"before":"1950年沈阳农学院迁哈尔滨与哈尔滨农学院合并为东北农学院；东北师范大学前身为东北大学（1949年更名）","out":["东北农学院森林系调出组建东北林学院"],"in":["东北区师范、农业、航海（东北航海学院后与上海航务学院、福建航海专科学校合组大连海运学院）等按专业归口重组"],"after":"形成东北区农、林、师、工、交运分立的专门学院格局","src":"东北林业大学校史档案、相关高校校史"},{"name":"复旦大学","region":"华东","kind":"文理综合大学","tags":["综合大学","调入为主","调出为主"],"before":"文、理、法、商、农5个学院","out":["财经学院6系3专修科→上海财政经济学院（今上海财经大学）","农学院农艺、园艺、农化3系→沈阳，新建沈阳农学院；茶叶专修科→安徽大学农学院","法学院法律、政治两系参与组建华东政法学院；社会学系撤销","外文系德文组→南京大学"],"in":["1952年8—9月，浙江大学、交通大学、同济大学、大同大学、沪江大学、震旦大学、圣约翰大学、南京大学、金陵大学、安徽大学、上海学院等校有关系科陆续并入","中文系由复旦、圣约翰、沪江等4校合并；新闻系由复旦与圣约翰合并；数学系由复旦及浙大等4校合并；物理系由复旦、交大、同济等5校合并；化学系由复旦及浙大等7校合并；经济系由复旦、南大等9校合并"],"after":"连同1949年8月以来的调整，新复旦由约19—20所高校有关系科组成，号称全国组合高校最多的大学；转为文理综合大学，应用性学科全部调出","src":"人民网《中国大学：50年代院系调整决定今日基本格局》、复旦大学校史"},{"name":"交通大学（上海）","region":"华东","kind":"多科性工业大学","tags":["工科大学","调出为主","调入为主"],"before":"理、工、管3个学院17个系1个专修科1个研究所","out":["1951年首次调整：纺织系与私立上海纺织工学院合组华东纺织工学院；运输管理系→北方交通大学；财务管理系→上海财经学院；电信管理、工业管理、轮机系分别并入电机、机械、造船系","1952年第二次调整：数学、物理、化学3系师资设备→复旦大学（部分师资→华东师范大学）；土木系→同济大学；航空系→华东航空学院；水利系→华东水利学院；化工系→华东化工学院；电子部分→南京工学院"],"in":["机械类由交大、同济、大同三校机械系等合组；电机类由交大、同济、大同、震旦四校电机系及沪江物理系电讯组合组；造船类由交大、同济、武汉交通学院三校造船系合组"],"after":"取消学院建制，设机械制造、动力机械制造、运输起重机械制造、电力工程、电信工程、电机工程、造船7个系；1952年10月15日按新系科开学。调出教授50余人，其中10人后当选两院院士","src":"上海交通大学校史《上海交大：调出10位「两院」院士》"},{"name":"同济大学","region":"华东","kind":"以土建为主的工科大学","tags":["工科大学","调出为主","调入为主"],"before":"理、工、文、法、医5个学院","out":["医学院1950年整体迁武汉，与武汉大学医学院合组中南同济医学院（今华中科技大学同济医学院）","文、法学院调入复旦大学，后随复旦支援华东政法学院、上海财经学院","动物、植物系并入华东师范大学；数学、化学、物理等系除保留工科所需外并入复旦等校；水利系组参与组建华东水利学院"],"in":["交通大学、复旦大学、圣约翰大学、厦门大学等11所高校的土建系、科、组并入"],"after":"成为国内规模最大的以建筑、土木工程为主的工科大学","src":"同济大学校史"},{"name":"浙江大学","region":"华东","kind":"多科性工业大学（「五大母校」之一）","tags":["工科大学","调出为主","调入为主"],"before":"文、理、工、农、法、医、师范7个学院，25个系","out":["理学院数学、物理、化学、生物系→复旦大学；药学系→上海第一医学院；地理系→华东师范大学、南京大学","文学院人类学系→复旦大学；文学院、师范学院部分→华东师范大学，部分与之江大学组浙江师范学院，部分调入北大、厦大、南大","法学院停办；医学院与浙江省立医学院合并为浙江医学院","农学院独立为浙江农学院；畜牧兽医系→南京农学院；森林系+东北农学院森林系→东北林学院；农化系→南京工学院食品工业系","工学院航空系→华东航空学院；土木系水利组→华东水利学院；电机系电信组→南京工学院"],"in":["之江大学工科及厦门大学电机、土木、机械系各一部分并入"],"after":"仅保留工学院电机、化工、土木、机械4系，成为多科性工业大学；1998年与杭州大学、浙江农业大学、浙江医科大学合并组建新浙江大学","src":"浙江大学校史《历史沿革》"},{"name":"南京大学","region":"华东","kind":"文理综合大学（「五大母校」之一）","tags":["综合大学","调出为主","调入为主","迁址"],"before":"原国立中央大学，1949年更名；设文、理、工、农、法、医、师范7个学院（35—42个系，口径略有差异）","out":["工学院主体独立为南京工学院（今东南大学），水利系参与组建华东水利学院，航空工程系参与组建华东航空学院","师范学院独立为南京师范学院（今南京师范大学）","农学院与金陵大学农学院组建南京农学院（今南京农业大学）；森林系与金大森林系组建南京林学院（今南京林业大学）","医学院1952年改称中国人民解放军第五军医大学，1954年迁西安并入第四军医大学","哲学系→北京大学；法律、政治两系→华东政法学院；经济系→复旦大学"],"in":["以南京大学文、理、法三学院与金陵大学文、理两学院为主体","并入复旦大学外文系德文组、震旦大学法文组、同济大学外文组、齐鲁大学天文算学系、中山大学天文系、浙江大学地理组、四川大学地理系（1953年10月）等"],"after":"调整为文理综合大学，设13个系、4个专修科；由四牌楼迁至天津路原金陵大学校址（今鼓楼校区），四牌楼校址归南京工学院","src":"南京大学校史《院系调整中的分合》"},{"name":"金陵大学","region":"华东","kind":"撤销·与南大合并重组","tags":["撤销拆分","调出为主"],"before":"1951年5月由私立金陵大学与金陵女子文理学院合并而成","out":["文、理学院与南京大学文、理学院合并为新的南京大学","电机、化工系并入南京工学院；农学院与南大农学院组南京农学院；森林系与南大森林系组南京林学院","教育、儿童福利两系参与组建南京师范学院"],"in":[],"after":"撤销建制，历史档案归南京大学保管，校址（鼓楼）成为新南京大学校区","src":"南京大学校史《院系调整中的分合》"},{"name":"厦门大学","region":"华东","kind":"文理综合大学（「五大母校」之一）","tags":["综合大学","调出为主"],"before":"文法、经济、理、工、农5个学院，19个系及5个专修科","out":["理学院海洋系师生转入山东大学组建海洋系（1958年留青岛，后发展为中国海洋大学）","电机、土木、机械系各一部分并入浙江大学；机械、电机两系并入南京工学院；土木建筑并入同济大学；水利专业并入华东水利学院","政法学院（政治、法律两系）→华东政法学院；俄语专业→南京大学外文系","航空系（1951年）并入清华大学航空工程学系；商学院企业管理系1953年→上海财经学院"],"in":[],"after":"调整后只保留文理学科，成为文理科综合大学；后在1958年及以后继续支援福州大学等校理科建设","src":"厦门大学校史、相关院校校史"},{"name":"山东大学","region":"华东","kind":"综合大学·系科分流","tags":["综合大学","调出为主","调入为主"],"before":"1951年山东大学与华东大学合校，仍名山东大学（青岛），设文、理、工、农、医5个学院","out":["文学院政治系迁济南组山东政治学校","艺术系戏剧组→上海，参与组建中央戏剧学院华东分院（上海戏剧学院）；音乐、美术组→无锡，参与组建华东艺术专科学校（南京艺术学院）","1953年前后工学院等系科支援南京工学院等"],"in":["厦门大学理学院海洋系师生转入，组建山东大学海洋系"],"after":"1958年迁往济南时海洋系留在青岛，后发展为青岛海洋大学（今中国海洋大学）","src":"山东大学校史、厦门大学院系调整资料"},{"name":"华东师范大学","region":"华东","kind":"师范大学（1951年新建）","tags":["新建","调入为主","调出为主"],"before":"1951年10月以大夏大学、光华大学文理科为基础，并入复旦教育系、同济动植物系、沪江音乐系、东亚体专成立","out":["体育系及体育专修科→华东体育学院（今上海体育学院）；音乐系→北京艺术师范学院，部分教师调中央音乐学院华东分院；化学系部分教授→华东化工学院、浙江农学院"],"in":["1952年9月圣约翰大学理学院（数理化生）及教育系成建制并入","沪江、大同、震旦三校教育系，浙江大学地理系并入；并从交大、同济、浙大等校调入教师"],"after":"集中了沪上几乎所有高校教育系力量，孟宪承、刘佛年、廖世承等学者汇聚，成为新中国第一所师范大学","src":"华东师范大学校史、人民网相关报道"},{"name":"上海医学院／上海第二医学院","region":"华东","kind":"医药院校重组","tags":["新建","调入为主"],"before":"上海医学院（今复旦大学上海医学院）与震旦、圣约翰、同德等医学院并存","out":[],"in":["上海第二医学院 ← 震旦大学医学院、圣约翰大学医学院、同德医学院合并组建（原震旦大学校址，今上海交通大学医学院）","浙江大学药学系并入上海第一医学院"],"after":"上海形成上海第一医学院、上海第二医学院两所独立医学院格局","src":"上海交通大学医学院校史、上海高校院系调整方案"},{"name":"华东区新建专门学院群","region":"华东","kind":"1952年新建/重组专门学院","tags":["新建","专门学院","工科大学"],"before":"1952年7月28日华东军政委员会教育部下达《华东区高等学校院系调整设置方案》，上海设17所高校（大学4、专门学院11、专科2）","out":[],"in":["华东化工学院（今华东理工大学）← 交通大学化工系等","华东纺织工学院（今东华大学）← 交通大学纺织系与私立上海纺织工学院等（1951年）","上海财政经济学院（今上海财经大学）← 复旦大学财经学院6系3专修科等","华东政法学院（今华东政法大学）← 复旦、南大、安徽、震旦、上海学院、东吴法学院6校法律系 + 复旦、南大、沪江、圣约翰4校政治系 + 沪江社会系（1953年厦大法律系并入），设圣约翰大学旧址","华东体育学院（今上海体育学院）← 华东师大体育系等","华东水利学院（今河海大学）← 南大水利系+交大水利系+同济、浙大土木水利组+华东水利专科学校","南京工学院（今东南大学）← 南大工学院电机、机械、土木、建筑、化工5系+金大电机、化工系（含南大农学院农业工程系）","南京师范学院（今南京师范大学）← 南大师范学院5系+金大教育、儿童福利2系等","南京农学院（今南京农业大学）← 南大、金大农学院（含浙大农学院调入）","南京林学院（今南京林业大学）← 南大、金大森林系","华东航空学院（后西北工业大学）← 南大、交大、浙大航空系","浙江师范学院／浙江农学院／浙江医学院 ← 浙大相关学院与之江大学、浙江省立医学院等重组","上海俄文专修学校、华东交通专科学校（专科）；上海水产学院、上海航务学院等保留调整"],"after":"华东形成以上海、南京为核心，文理大学+行业专门学院分工明确的新格局","src":"《华东区高等学校院系调整设置方案》、南京大学校史、华东政法大学校史、人民网"},{"name":"上海及华东教会／私立大学撤销群","region":"华东","kind":"全部撤销·系科分流","tags":["撤销拆分","调出为主"],"before":"圣约翰、震旦、沪江、大同、东吴、之江、大夏、光华、同德医学院、私立南通学院、私立江南大学等","out":["圣约翰大学：外文、新闻→复旦；理学院及教育系→华东师大；土木、建筑→同济；财经→上海财经学院；医学院→上海第二医学院；政治系→华东政法学院","震旦大学：医学院→上海第二医学院；法文组→南京大学；教育系→华东师大；电机→交大；化工→华东化工学院；法律→华东政法学院；财经→上海财经学院；其余→复旦等","沪江大学、大同大学：各系科分别并入复旦、华东师大、交大、同济、华东化工学院、上海财经学院等","之江大学：工科及文理学院参与组建浙江大学工学院、浙江师范学院","大夏大学、光华大学：文理科为华东师大建校基础；法、政、经系并入复旦等","东吴大学：法学院法律系并入华东政法学院，其余参与江苏师范学院等组建","私立江南大学：撤销建制，机械、电机系并入南京工学院，食品工业系参与组建南工食品工业系（今江南大学渊源）","南通学院：纺织科并入华东纺织工学院，医科改设苏北医学院"],"in":[],"after":"全国所有私立高校（含教会大学）在院系调整中全部裁撤，校舍、设备与师生并入公立高校","src":"上海市高校院系调整资料、华东政法大学校史、人民网"},{"name":"武汉大学","region":"中南","kind":"重点文理综合大学（「五大母校」之一）","tags":["综合大学","调出为主","调入为主"],"before":"文、法、理、工、农、医6个学院，21个系、8个研究所","out":["1950年医学院分出，与同济大学医学院合组中南同济医学院（今华中科技大学同济医学院）","1952年农学院分出，与湖北农学院合组华中农学院（今华中农业大学）；园艺系、农化系相关专业参与组建南京工学院食品工业系（今江南大学）","哲学系→北京大学；外文系英文组→中山大学；矿冶系与中大、广西大学相关系科→中南矿冶学院（今中南大学）","经济系与华中大学、中原大学相关系科→中南财经学院（今中南财经政法大学）","土木系与湖南大学等校相关系科→中南土木建筑学院（今湖南大学）；建筑设计专业→华南工学院","机械系、电机系与广西大学等校相关系科→华中工学院（今华中科技大学）；电机系电信专业→华南工学院","1953年工学院分出成立华中工学院；1954年水利学院分出成立武汉水利学院"],"in":["湖南大学水利系（1950年）、河南大学等校水利系（1952年）并入组水利学院；调入广西大学、湖南大学、中山大学、南昌大学相关文理科系科"],"after":"成为教育部直属重点文理综合大学；1954年仅保留文、理等基础学科","src":"武汉大学校史《百年校史》"},{"name":"中山大学","region":"中南","kind":"文理综合大学（「五大母校」之一）","tags":["综合大学","调出为主","调入为主","迁址"],"before":"1951年设文、法、理、工、农、医、师范7个学院31个系，教师400余人、学生2600余人","out":["1952年第一次调整（广州区）：工学院→华南工学院；农学院→华南农学院；医学院与岭南大学医学院合组华南医学院（后中山医学院、中山医科大学）；教育研究所参与组建华南师范学院","哲学系（朱谦之教授率领）→北京大学；人类学系（杨成志教授率领）→中央民族学院；天文系（当时国内唯一独立建制，赵却民、邹仪新带领）→南京大学；地质系（陈国达教授带领）→中南矿冶学院","1953年第二次调整（中南区）：财经、政法各系调往武汉大学、中南财经学院、中南政法学院；共调出教师130余人、学生600余人","1954年语言学系（王力、岑麒祥等）→北京大学；植物研究所划归中国科学院"],"in":["原中山大学文、理、法各学院 + 岭南大学文理科各系 + 华南联合大学文法科 + 财经学院与广东法商大学","1953年调入武汉大学、湖南大学、广西大学、南昌大学、华中高等师范等校文理科部分师生（教师30人、学生400余人）"],"after":"1952年10月21日由石牌校址迁至原岭南大学校址；石牌校址成为华南工学院、华南农学院院址；调整为文理综合大学。2001年与原中山医科大学合并组建新中山大学","src":"中山大学校史《原来，这些学校都曾经和中大息息相关》"},{"name":"中南新建院校群（粤、鄂、湘）","region":"中南","kind":"1952—1953年新建专门学院","tags":["新建","专门学院","工科大学"],"before":"广州区将原中山大学、岭南大学、华南联合大学、华南师范学院、广东省立法商学院、广东工业专科学校等统调为1所综合大学+4所专门学院；中南区1953年重点调整","out":[],"in":["华南工学院（今华南理工大学）← 原中大工学院 + 岭南大学、华南联合大学相关工科，兼收武大电信/建筑设计专业","华南农学院（今华南农业大学）← 原中大农学院 + 岭南大学等校农科","华南医学院（后中山医科大学，今中大中山医学院）← 原中大医学院 + 岭南大学医学院","华南师范学院（今华南师范大学）← 原中大教育研究所等 + 岭南大学等校相关系科","华中工学院（今华中科技大学）← 武汉大学机械系、电机系 + 广西大学等相关系科","华中农学院（今华中农业大学）← 武汉大学农学院 + 湖北农学院","中南矿冶学院（今中南大学）← 武汉大学矿冶系 + 中山大学地质系 + 广西大学等相关系科","中南土木建筑学院（今湖南大学）← 武汉大学土木系 + 湖南大学等相关系科","中南财经学院／中南政法学院（今中南财经政法大学）← 武大经济系、中大财经政法各系及华中大学、中原大学相关系科","武汉水利学院（今武汉大学工学部）← 武汉大学水利学院分出"],"after":"中南区形成以武汉、广州、长沙为支点的工科、农林、医药、师范、财经政法专门学院体系","src":"武汉大学校史、中山大学校史、相关高校校史"},{"name":"湖南大学／广西大学／南昌大学／河南大学","region":"中南","kind":"省属国立大学系科大量外调","tags":["调出为主","综合大学"],"before":"民国时期区域综合性国立大学","out":["湖南大学：水利系1950年→武汉大学；土木等系参与组建中南土木建筑学院（该校后复名湖南大学）","广西大学：机械、电机等系→华中工学院；矿冶相关→中南矿冶学院；文理科支援武汉大学、中山大学","南昌大学（原国立中正大学）：文理科部分师生1953年→中山大学、武汉大学等","河南大学：水利系→武汉大学；其余系科分流至河南师范学院等，1952年撤销河南大学建制，1984年恢复"],"in":[],"after":"与山西大学、云南大学等一同被视为调整中实力被大幅削弱的地方国立大学","src":"武汉大学校史、中山大学校史、院系调整综述"},{"name":"岭南大学／华南联合大学","region":"中南","kind":"撤销·系科并入","tags":["撤销拆分","调出为主"],"before":"岭南大学为教会大学，华南联合大学为私立高校","out":["岭南大学：文理科各系并入新中山大学；医学院与中大医学院合组华南医学院；儿童福利组→南京师范学院；农、工等科参与华南农学院、华南工学院组建","华南联合大学：文法科并入中山大学，工科等参与华南工学院组建"],"in":[],"after":"1952年撤销建制，校址（原岭南大学）成为新中山大学校区","src":"中山大学校史"},{"name":"四川大学","region":"西南","kind":"文理综合大学","tags":["综合大学","调出为主","调入为主"],"before":"文、理、法、工、农、师范6个学院","out":["航空系（已整合云南大学航空系）1952年9月调入北京，与清华航空工程学院、北京工业学院航空系合组北京航空学院","园艺、植物病虫害、蚕桑、农化4系教师26人、学生165人→西南农学院；农学院剩余部分迁雅安独立为四川农学院（今四川农业大学）","法律、政治两系师生400余人→重庆，参与组建西南政法学院（今西南政法大学）","化工系及农产制造专业→四川化工学院（后成都科技大学，并入川大）","土建铁道专业→中南土木建筑学院；地学系地质组→重庆大学，地理、气象组大部→南京大学","师范学院本科部分→西南师范学院，专科部分→四川师范学院；经济系部分力量参与筹建四川财经学院","1954年工学院独立为成都工学院"],"in":["华西大学中文、历史、数学、物理、化学等系；重庆大学数学、物理、化学、中文、外语等系及理学院（1953年）"],"after":"调整后仅保留文、理两大学科；1994年与成都科技大学合并，2000年再并入华西医科大学组建新四川大学","src":"四川大学校史、百度百科院校调整词条交叉核对"},{"name":"重庆大学","region":"西南","kind":"系科大规模分流","tags":["调出为主","工科大学"],"before":"文、理、工、商、法、医6个学院","out":["医学院→华西大学（后四川医学院/华西医科大学，2000年并入川大）","文学院→四川大学（部分教师→西南师范学院）；1953年理学院→四川大学","铁道工程专业→西南交通大学土木系；土木建筑→重庆建筑大学（2000年重回重大）","商学院→四川财经学院（今西南财经大学）；法学院→西南政法学院（今西南政法大学）","体育系科→西南师范学院；农业系科→西南农学院；化学化工系→四川化工学院","1955年无线电系电报电话专业与天津大学两专业组建北京邮电学院"],"in":["四川大学地学系地质组等"],"after":"由六院综合大学转为以工科为主，多个学院外调衍生出西南地区多所专门高校","src":"重庆大学校史、四川大学校史"},{"name":"华西大学（原华西协合大学）","region":"西南","kind":"由综合大学转为医学专门院校","tags":["调出为主","更名"],"before":"1951年接办改名华西大学，设文、理、医、牙4个学院，学生1326人","out":["中文、历史、数学、物理、化学等系→四川大学","外语、音乐、生物等系→西南师范学院（部分→西南大学渊源）"],"in":["重庆大学医学院、山东医学院和浙江医学院药学系/卫生系部分师生先后调入"],"after":"1953年10月更名四川医学院，后为华西医科大学，2000年并入四川大学；形成川大、川医、成都工学院「三校并存」格局","src":"四川大学/华西医科大学校史"},{"name":"西南新建院校群","region":"西南","kind":"1952—1953年新建专门学院","tags":["新建","专门学院"],"before":"西南区按行业归口重组文、师、农、法、财、工、医类院校","out":[],"in":["西南师范学院（今西南大学）← 四川大学教育系及专修科、重庆大学中文/外语系、华西大学数学/生物/外语/音乐系、川东教育学院等","西南农学院（后西南农业大学，2005年并入西南大学）← 四川大学、重庆大学、云南大学部分农科系科","西南政法学院（今西南政法大学）← 四川大学法律、政治两系400余人 + 重庆大学法学院等","四川财经学院（今西南财经大学）← 1952—1953年由西南地区17所学校财经系科合并成立","四川化工学院 ← 四川大学化工系等；成都工学院 ← 四川大学工学院剩余部分（后与四川化工学院合并为成都科技大学）","四川农学院（今四川农业大学）← 四川大学农学院剩余部分迁雅安"],"after":"西南地区形成文理、师范、农林、政法、财经、化工、工科分立的专门学院体系","src":"四川大学校史、重庆大学校史、西南大学/西南政法大学校史"},{"name":"西北工学院／西北大学等","region":"西北","kind":"1952年调整规模较小，后续西迁重组","tags":["工科大学","调入为主","迁址"],"before":"西北工学院由北洋工学院、北平大学工学院、东北大学工学院、焦作工学院等抗战时期合组；西北大学为西北区综合大学","out":["山西大学纺织、采矿两系并入西北工学院；西北工学院冶金系科支援北京钢铁学院；航空系力量参与西北工业大学组建"],"in":["西北工学院接收山西大学纺织、采矿工程系"],"after":"1952年西北地区调整规模较小；1957年华东航空学院迁西安更名西安航空学院，与西北工学院合并组建西北工业大学","src":"西北工业大学校史、北京科技大学/八大学院资料"},{"name":"西安交通大学（交大西迁，非1952年调整）","region":"西北","kind":"1955—1957年西迁","tags":["迁址","工科大学"],"before":"1955年3—4月国务院决定交通大学内迁西安，作为1955—1957年高校院系调整及新建学校计划的一部分","out":["1957年周恩来提出一校分设两地，大部分迁西安、小部分留上海"],"in":["1957年西安部分与西安动力学院、西北农学院工科系、西安工学院纺织/地质/采矿系合并，催生西北工业大学"],"after":"1959年迁西安主体定名西安交通大学，上海部分发展为上海交通大学；属1955年后西迁，与1952年院系调整需区分","src":"西安交通大学校史"}];
+const ABOLISHED = [["燕京大学","教会大学","一分为八：工科→清华，教育→北师大，其余文理科→北大并迁入燕园"],["辅仁大学","教会大学","主体并入北京师范大学（含校址）"],["中法大学","私立/教会背景","1950年校本部及数理化三系并入华北大学工学院（今北理工）"],["中国大学","私立","理学院并入北京师范大学"],["圣约翰大学","教会大学","外文/新闻→复旦；理学院、教育系→华东师大；土木建筑→同济；财经→上海财经；医学院→上海第二医学院；政治→华东政法"],["震旦大学","教会大学","医学院→上海第二医学院；法文组→南大；各系分并入复旦、华东师大、交大、同济、华东化工、华东政法、上海财经"],["沪江大学","教会大学","各系分并入复旦、华东师大、交大、同济、华东化工、上海财经等；校址后归上海机械高等专科学校（今上海理工大学）"],["大同大学","私立","数理化等系并入复旦、交大、同济；教育系并入华东师大"],["东吴大学","教会大学","法学院法律系并入华东政法学院；其余参与江苏师范学院等组建"],["之江大学","教会大学","工科并入浙江大学；文理学院与之江/浙大师范力量组浙江师范学院"],["大夏大学／光华大学","私立","文理科为华东师范大学建校基础；法政经系并入复旦等"],["同德医学院","私立","与震旦、圣约翰医学院合组上海第二医学院"],["金陵大学／金陵女子文理学院","教会大学","文理科与南京大学合并；电机化工→南工；农、林、教育系组分建南京农学院、南京林学院、南京师范学院"],["私立南通学院","私立","纺织科→华东纺织工学院；医科改设苏北医学院"],["私立江南大学","私立","机械、电机、食品工业等系并入南京工学院"],["津沽大学","国立（原私立）","工学院→天津大学；数理、商科→南开；师范部独立为河北师范学院"],["岭南大学","教会大学","文理科并入中山大学；医学院合组华南医学院；校址成为新中大校区"],["华南联合大学","私立","文法科并入中山大学；工科参与组建华南工学院"],["山西大学（原建制）","国立","1952年撤销建制，分建山西师范学院、太原工学院、山西医学院等；1959年重建"],["河南大学（原建制）","国立","1952年撤销建制，水利系→武汉大学，其余组河南师范学院；1984年恢复校名"]];
+const RELATIONS = [{"from":"北京大学","to":"清华大学","dept":"工学院并入","type":"调出","region":"华北"},{"from":"清华大学","to":"北京大学","dept":"文学院、理学院大部并入","type":"调出","region":"华北"},{"from":"北京大学","to":"北京农业大学（今中国农业大学）","dept":"农学院与清华农学院、华北大学农学院合组","type":"合并组建","region":"华北"},{"from":"清华大学","to":"北京农业大学（今中国农业大学）","dept":"农学院参与合组","type":"合并组建","region":"华北"},{"from":"北京大学","to":"北京医学院（今北京大学医学部）","dept":"医学院独立建院","type":"调出","region":"华北"},{"from":"北京大学","to":"北京政法学院（今中国政法大学）","dept":"法律系、政治系参与组建","type":"合并组建","region":"华北"},{"from":"清华大学","to":"北京政法学院（今中国政法大学）","dept":"政治系参与组建","type":"合并组建","region":"华北"},{"from":"燕京大学","to":"北京政法学院（今中国政法大学）","dept":"政治系参与组建","type":"合并组建","region":"华北"},{"from":"辅仁大学","to":"北京政法学院（今中国政法大学）","dept":"社会系民政组参与组建","type":"合并组建","region":"华北"},{"from":"北京大学","to":"中央财经学院","dept":"经济系财经部分参与组建","type":"合并组建","region":"华北"},{"from":"清华大学","to":"中央财经学院","dept":"经济系财经部分参与组建","type":"合并组建","region":"华北"},{"from":"燕京大学","to":"中央财经学院","dept":"经济系并入","type":"撤销分流","region":"华北"},{"from":"辅仁大学","to":"中央财经学院","dept":"经济等系财经部分参与组建","type":"撤销分流","region":"华北"},{"from":"南开大学","to":"中央财经学院","dept":"部分财经系科参与组建","type":"合并组建","region":"华北"},{"from":"北京大学","to":"北京地质学院（今中国地质大学）","dept":"地质学系参与合组","type":"合并组建","region":"华北"},{"from":"清华大学","to":"北京地质学院（今中国地质大学）","dept":"地学系地质组、采矿系地质组参与合组","type":"合并组建","region":"华北"},{"from":"天津大学","to":"北京地质学院（今中国地质大学）","dept":"地质组参与合组","type":"合并组建","region":"华北"},{"from":"唐山铁道学院（今西南交通大学）","to":"北京地质学院（今中国地质大学）","dept":"地质系科参与合组","type":"合并组建","region":"华北"},{"from":"北京大学","to":"北京师范大学","dept":"教育系（1949年先行并入）","type":"调出","region":"华北"},{"from":"燕京大学","to":"北京师范大学","dept":"教育系并入","type":"撤销分流","region":"华北"},{"from":"辅仁大学","to":"北京师范大学","dept":"主体并入（含校址）","type":"整体并入","region":"华北"},{"from":"中国大学","to":"北京师范大学","dept":"理学院并入","type":"撤销分流","region":"华北"},{"from":"中国人民大学","to":"北京师范大学","dept":"教育研究室及教育专修班调至","type":"调出","region":"华北"},{"from":"清华大学","to":"北京航空学院（今北京航空航天大学）","dept":"航空工程学院调出合组","type":"合并组建","region":"华北"},{"from":"北京工业学院（今北京理工大学）","to":"北京航空学院（今北京航空航天大学）","dept":"航空工程系689人调往","type":"合并组建","region":"华北"},{"from":"四川大学","to":"北京航空学院（今北京航空航天大学）","dept":"航空系调入北京合组","type":"合并组建","region":"西南"},{"from":"北京工业学院（今北京理工大学）","to":"北京钢铁学院（今北京科技大学）","dept":"冶金系、采矿系及钢铁机械专修科参与组建","type":"合并组建","region":"华北"},{"from":"唐山铁道学院（今西南交通大学）","to":"北京钢铁学院（今北京科技大学）","dept":"冶金系科参与组建","type":"合并组建","region":"华北"},{"from":"山西大学","to":"北京钢铁学院（今北京科技大学）","dept":"工学院冶金工程系调出","type":"合并组建","region":"华北"},{"from":"天津大学","to":"北京钢铁学院（今北京科技大学）","dept":"冶金系及采矿系金属矿组调出","type":"合并组建","region":"华北"},{"from":"西北工学院／西北大学等","to":"北京钢铁学院（今北京科技大学）","dept":"冶金系科支援","type":"合并组建","region":"西北"},{"from":"清华大学","to":"北京石油学院（今中国石油大学）","dept":"石油系参与组建","type":"合并组建","region":"华北"},{"from":"天津大学","to":"北京石油学院（今中国石油大学）","dept":"化工系石油炼制、机械、勘探组等调出","type":"合并组建","region":"华北"},{"from":"清华大学","to":"中国矿业学院（今中国矿业大学）","dept":"采矿系采煤组调出","type":"合并组建","region":"华北"},{"from":"天津大学","to":"中国矿业学院（今中国矿业大学）","dept":"采矿系采煤组调出","type":"合并组建","region":"华北"},{"from":"唐山铁道学院（今西南交通大学）","to":"北京矿业学院（今中国矿业大学）","dept":"采矿系参与组建","type":"合并组建","region":"华北"},{"from":"燕京大学","to":"清华大学","dept":"机械、土木、化工系并入","type":"撤销分流","region":"华北"},{"from":"燕京大学","to":"北京大学","dept":"文、理科各系并入，燕园校址归北大","type":"撤销分流","region":"华北"},{"from":"燕京大学","to":"中央民族学院","dept":"民族系并入","type":"撤销分流","region":"华北"},{"from":"燕京大学","to":"中央音乐学院","dept":"音乐系并入","type":"撤销分流","region":"华北"},{"from":"清华大学","to":"天津大学","dept":"化工系（除石油专业暂留）转入","type":"调出","region":"华北"},{"from":"北京大学","to":"天津大学","dept":"化工系并入","type":"调出","region":"华北"},{"from":"燕京大学","to":"天津大学","dept":"化工系并入","type":"撤销分流","region":"华北"},{"from":"唐山铁道学院（今西南交通大学）","to":"天津大学","dept":"化工系调入","type":"调出","region":"华北"},{"from":"南开大学","to":"天津大学","dept":"工学院并入","type":"调出","region":"华北"},{"from":"津沽大学（今河北大学）","to":"天津大学","dept":"工学院并入","type":"撤销分流","region":"华北"},{"from":"天津大学","to":"南开大学","dept":"数学系、物理系调入","type":"调出","region":"华北"},{"from":"津沽大学（今河北大学）","to":"南开大学","dept":"数学、物理及贸易、会计、企业管理等系并入","type":"撤销分流","region":"华北"},{"from":"天津大学","to":"北京邮电学院（今北京邮电大学）","dept":"电信系调入","type":"调出","region":"华北"},{"from":"天津大学","to":"武汉水利学院","dept":"农田水利及土壤改良专业调出","type":"调出","region":"华北"},{"from":"天津大学","to":"武汉测绘学院","dept":"测量专业调出","type":"调出","region":"华北"},{"from":"天津大学","to":"河北矿冶学院","dept":"矿冶工程系调出","type":"调出","region":"华北"},{"from":"天津大学","to":"河北纺织工学院","dept":"纺织工程系调出","type":"调出","region":"华北"},{"from":"天津大学","to":"天津轻工业学院","dept":"化工系造纸专业调出","type":"调出","region":"华北"},{"from":"津沽大学（今河北大学）","to":"河北师范学院（后河北大学）","dept":"师范部独立","type":"撤销分流","region":"华北"},{"from":"山西大学","to":"山西师范学院","dept":"文、理两院合并改称","type":"撤销分流","region":"华北"},{"from":"山西大学","to":"太原理工大学","dept":"工学院机械、电机、土木、化工4系独立建校","type":"撤销分流","region":"华北"},{"from":"山西大学","to":"山西医科大学","dept":"医学院独立建院","type":"撤销分流","region":"华北"},{"from":"山西大学","to":"西北工学院／西北大学等","dept":"纺织、采矿两系并入","type":"撤销分流","region":"华北"},{"from":"山西大学","to":"中国人民大学","dept":"法学院改称财经学院后划归","type":"撤销分流","region":"华北"},{"from":"中法大学","to":"北京工业学院（今北京理工大学）","dept":"校本部及数理化三系并入（1950年）","type":"整体并入","region":"华北"},{"from":"北京工业学院（今北京理工大学）","to":"中南新建院校群（粤、鄂、湘）","dept":"采矿及冶金专修科43人调中南矿冶学院","type":"调出","region":"华北"},{"from":"北京师范大学","to":"华东区新建专门学院群","dept":"体育系及专修科支援组建华东体育学院","type":"调出","region":"华北"},{"from":"北京农业大学","to":"北京「八大学院」","dept":"机械系参与组建北京农业机械化学院","type":"调出","region":"华北"},{"from":"北京大学","to":"北京「八大学院」","dept":"森林系参与组建北京林学院；医学院独立为北京医学院","type":"合并组建","region":"华北"},{"from":"北京农业大学","to":"北京「八大学院」","dept":"森林系参与组建北京林学院","type":"合并组建","region":"华北"},{"from":"河北农业大学","to":"北京「八大学院」","dept":"森林系参与组建北京林学院","type":"合并组建","region":"华北"},{"from":"哈尔滨工业大学","to":"东北工学院（今东北大学）","dept":"冶金、采矿系调入","type":"调出","region":"东北"},{"from":"哈尔滨工业大学","to":"大连工学院（今大连理工大学）","dept":"化工系调入","type":"调出","region":"东北"},{"from":"哈尔滨工业大学","to":"东北农学院／东北师范大学等","dept":"铁路建筑系调东北铁道学院","type":"调出","region":"东北"},{"from":"复旦大学","to":"沈阳农学院（今沈阳农业大学）","dept":"农学院农艺、园艺、农化3系调至沈阳","type":"调出","region":"华东"},{"from":"东北农学院／东北师范大学等","to":"东北林学院（今东北林业大学）","dept":"森林系为基础组建","type":"调出","region":"东北"},{"from":"浙江大学","to":"东北林学院（今东北林业大学）","dept":"农学院森林系整体调入（南才北调）","type":"调出","region":"华东"},{"from":"东北农学院／东北师范大学等","to":"大连海运学院","dept":"东北航海学院与上海航务学院、福建航海专科学校合组","type":"合并组建","region":"东北"},{"from":"复旦大学","to":"上海财政经济学院（今上海财经大学）","dept":"财经学院6系3专修科调出","type":"调出","region":"华东"},{"from":"复旦大学","to":"安徽大学农学院","dept":"茶叶专修科调出","type":"调出","region":"华东"},{"from":"复旦大学","to":"华东政法学院（今华东政法大学）","dept":"法律、政治两系参与组建","type":"合并组建","region":"华东"},{"from":"复旦大学","to":"南京大学","dept":"外文系德文组调出","type":"调出","region":"华东"},{"from":"浙江大学","to":"复旦大学","dept":"数学、物理、化学、生物系及人类学系调出","type":"调出","region":"华东"},{"from":"交通大学（上海）","to":"复旦大学","dept":"数学、物理、化学3系师资设备调出","type":"调出","region":"华东"},{"from":"同济大学","to":"复旦大学","dept":"文、法学院及数理化等系调入","type":"调出","region":"华东"},{"from":"圣约翰大学","to":"复旦大学","dept":"外文、新闻等系并入","type":"撤销分流","region":"华东"},{"from":"沪江大学","to":"复旦大学","dept":"各系科分别并入","type":"撤销分流","region":"华东"},{"from":"震旦大学","to":"复旦大学","dept":"各系科分别并入","type":"撤销分流","region":"华东"},{"from":"大同大学","to":"复旦大学","dept":"数理化等系并入","type":"撤销分流","region":"华东"},{"from":"南京大学","to":"复旦大学","dept":"经济系等并入","type":"调出","region":"华东"},{"from":"金陵大学","to":"复旦大学","dept":"相关系科并入","type":"撤销分流","region":"华东"},{"from":"大夏大学／光华大学","to":"复旦大学","dept":"法政经系并入","type":"撤销分流","region":"华东"},{"from":"交通大学（上海）","to":"同济大学","dept":"土木系调出","type":"调出","region":"华东"},{"from":"厦门大学","to":"同济大学","dept":"土木建筑并入","type":"调出","region":"华东"},{"from":"圣约翰大学","to":"同济大学","dept":"土木建筑并入","type":"撤销分流","region":"华东"},{"from":"震旦大学","to":"同济大学","dept":"相关系科并入","type":"撤销分流","region":"华东"},{"from":"沪江大学","to":"同济大学","dept":"相关系科并入","type":"撤销分流","region":"华东"},{"from":"大同大学","to":"同济大学","dept":"数理化等系并入","type":"撤销分流","region":"华东"},{"from":"浙江大学","to":"华东师范大学","dept":"文学院、师范学院部分及地理系并入","type":"调出","region":"华东"},{"from":"同济大学","to":"华东师范大学","dept":"动物、植物系并入","type":"调出","region":"华东"},{"from":"圣约翰大学","to":"华东师范大学","dept":"理学院（数理化生）及教育系成建制并入","type":"撤销分流","region":"华东"},{"from":"沪江大学","to":"华东师范大学","dept":"教育系并入","type":"撤销分流","region":"华东"},{"from":"大同大学","to":"华东师范大学","dept":"教育系并入","type":"撤销分流","region":"华东"},{"from":"震旦大学","to":"华东师范大学","dept":"教育系并入","type":"撤销分流","region":"华东"},{"from":"大夏大学／光华大学","to":"华东师范大学","dept":"文理科为建校基础","type":"撤销分流","region":"华东"},{"from":"华东师范大学","to":"华东区新建专门学院群","dept":"体育系→华东体育学院；音乐系→北京艺术师范学院","type":"调出","region":"华东"},{"from":"南京大学","to":"华东区新建专门学院群","dept":"工学院主体→南京工学院；师范学院→南京师范学院","type":"调出","region":"华东"},{"from":"金陵大学","to":"华东区新建专门学院群","dept":"电机化工→南工；教育儿童福利→南师；农、林系→南农、南林","type":"撤销分流","region":"华东"},{"from":"私立江南大学","to":"华东区新建专门学院群","dept":"机械、电机、食品工业系并入南京工学院","type":"撤销分流","region":"华东"},{"from":"厦门大学","to":"华东区新建专门学院群","dept":"机械电机→南京工学院；水利→华东水利学院；政法→华东政法学院","type":"调出","region":"华东"},{"from":"浙江大学","to":"华东区新建专门学院群","dept":"航空系→华东航空学院；水利组→华东水利学院；电信组→南京工学院","type":"调出","region":"华东"},{"from":"交通大学（上海）","to":"华东区新建专门学院群","dept":"电子部分→南工；航空→华东航空学院；水利→华东水利学院","type":"调出","region":"华东"},{"from":"之江大学","to":"华东区新建专门学院群","dept":"工科并入浙大；文理学院参与组建浙江师范学院","type":"撤销分流","region":"华东"},{"from":"东吴大学","to":"华东区新建专门学院群","dept":"法学院法律系并入华东政法学院","type":"撤销分流","region":"华东"},{"from":"私立南通学院","to":"华东区新建专门学院群","dept":"纺织科→华东纺织工学院；医科改设苏北医学院","type":"撤销分流","region":"华东"},{"from":"南京大学","to":"北京大学","dept":"哲学系调出","type":"调出","region":"华东"},{"from":"武汉大学","to":"北京大学","dept":"哲学系调出","type":"调出","region":"中南"},{"from":"中山大学","to":"北京大学","dept":"哲学系、语言学系调出","type":"调出","region":"中南"},{"from":"南京大学","to":"华东政法学院（今华东政法大学）","dept":"法律、政治两系调出","type":"调出","region":"华东"},{"from":"厦门大学","to":"华东政法学院（今华东政法大学）","dept":"政法学院（政治、法律两系）调出","type":"调出","region":"华东"},{"from":"震旦大学","to":"华东政法学院（今华东政法大学）","dept":"法律系并入","type":"撤销分流","region":"华东"},{"from":"圣约翰大学","to":"华东政法学院（今华东政法大学）","dept":"政治系并入","type":"撤销分流","region":"华东"},{"from":"沪江大学","to":"华东政法学院（今华东政法大学）","dept":"社会系并入","type":"撤销分流","region":"华东"},{"from":"震旦大学","to":"上海交通大学医学院（原上海第二医学院）","dept":"医学院合并组建","type":"撤销分流","region":"华东"},{"from":"圣约翰大学","to":"上海交通大学医学院（原上海第二医学院）","dept":"医学院合并组建","type":"撤销分流","region":"华东"},{"from":"同德医学院","to":"上海交通大学医学院（原上海第二医学院）","dept":"医学院合并组建","type":"撤销分流","region":"华东"},{"from":"浙江大学","to":"上海第一医学院（今复旦上海医学院）","dept":"药学系并入","type":"调出","region":"华东"},{"from":"震旦大学","to":"南京大学","dept":"法文组并入","type":"撤销分流","region":"华东"},{"from":"厦门大学","to":"山东大学","dept":"理学院海洋系师生转入组建海洋系","type":"调出","region":"华东"},{"from":"厦门大学","to":"浙江大学","dept":"电机、土木、机械系各一部分并入","type":"调出","region":"华东"},{"from":"厦门大学","to":"清华大学","dept":"航空系（1951年）并入航空工程学系","type":"调出","region":"华东"},{"from":"厦门大学","to":"北京航空学院（今北京航空航天大学）","dept":"航空系（1951年并入清华，后并入北航）","type":"调出","region":"华东"},{"from":"交通大学（上海）","to":"华东区新建专门学院群","dept":"纺织系与私立上海纺织工学院合组华东纺织工学院（1951年）","type":"调出","region":"华东"},{"from":"交通大学（上海）","to":"北方交通大学","dept":"运输管理系调出（1951年）","type":"调出","region":"华东"},{"from":"山东大学","to":"上海戏剧学院","dept":"艺术系戏剧组参与组建中央戏剧学院华东分院","type":"调出","region":"华东"},{"from":"山东大学","to":"南京艺术学院","dept":"音乐、美术组参与组建华东艺术专科学校","type":"调出","region":"华东"},{"from":"华东师范大学","to":"华东区新建专门学院群","dept":"化学系部分教授→华东化工学院、浙江农学院","type":"调出","region":"华东"},{"from":"武汉大学","to":"华中工学院（今华中科技大学）","dept":"机械系、电机系调出合组","type":"合并组建","region":"中南"},{"from":"广西大学","to":"华中工学院（今华中科技大学）","dept":"机械、电机等系调出","type":"合并组建","region":"中南"},{"from":"武汉大学","to":"华中农学院（今华中农业大学）","dept":"农学院分出与湖北农学院合组","type":"合并组建","region":"中南"},{"from":"武汉大学","to":"中南矿冶学院（今中南大学）","dept":"矿冶系调出合组","type":"合并组建","region":"中南"},{"from":"中山大学","to":"中南矿冶学院（今中南大学）","dept":"地质系调出合组","type":"合并组建","region":"中南"},{"from":"广西大学","to":"中南矿冶学院（今中南大学）","dept":"矿冶相关系科调出","type":"合并组建","region":"中南"},{"from":"武汉大学","to":"中南土木建筑学院（今湖南大学）","dept":"土木系调出合组","type":"合并组建","region":"中南"},{"from":"湖南大学／广西大学／南昌大学／河南大学","to":"中南土木建筑学院（今湖南大学）","dept":"湖南大学土木等系参与组建","type":"合并组建","region":"中南"},{"from":"四川大学","to":"中南土木建筑学院（今湖南大学）","dept":"土建铁道专业调出","type":"调出","region":"西南"},{"from":"武汉大学","to":"中南财经学院／中南政法学院（今中南财经政法大学）","dept":"经济系调出合组","type":"合并组建","region":"中南"},{"from":"中山大学","to":"中南财经学院／中南政法学院（今中南财经政法大学）","dept":"财经、政法各系调出","type":"调出","region":"中南"},{"from":"武汉大学","to":"武汉水利学院","dept":"水利学院分出（1954年）","type":"调出","region":"中南"},{"from":"湖南大学／广西大学／南昌大学／河南大学","to":"武汉大学","dept":"湖南大学水利系（1950）、河南大学水利系（1952）并入","type":"调出","region":"中南"},{"from":"武汉大学","to":"华南工学院（今华南理工大学）","dept":"建筑设计专业、电机系电信专业调出","type":"调出","region":"中南"},{"from":"中山大学","to":"华南工学院（今华南理工大学）","dept":"工学院调出组建","type":"调出","region":"中南"},{"from":"岭南大学／华南联合大学","to":"华南工学院（今华南理工大学）","dept":"相关工科参与组建","type":"撤销分流","region":"中南"},{"from":"中山大学","to":"华南农学院（今华南农业大学）","dept":"农学院调出组建","type":"调出","region":"中南"},{"from":"岭南大学／华南联合大学","to":"华南农学院（今华南农业大学）","dept":"农科参与组建","type":"撤销分流","region":"中南"},{"from":"中山大学","to":"华南医学院（后中山医科大学）","dept":"医学院调出合组","type":"调出","region":"中南"},{"from":"岭南大学／华南联合大学","to":"华南医学院（后中山医科大学）","dept":"岭南大学医学院合组","type":"撤销分流","region":"中南"},{"from":"中山大学","to":"华南师范学院（今华南师范大学）","dept":"教育研究所参与组建","type":"调出","region":"中南"},{"from":"岭南大学／华南联合大学","to":"华南师范学院（今华南师范大学）","dept":"相关系科参与组建","type":"撤销分流","region":"中南"},{"from":"同济大学","to":"华中科技大学同济医学院","dept":"医学院1950年整体迁武汉合组中南同济医学院","type":"调出","region":"华东"},{"from":"武汉大学","to":"华中科技大学同济医学院","dept":"医学院1950年分出合组中南同济医学院","type":"调出","region":"中南"},{"from":"武汉大学","to":"南京工学院（今东南大学）","dept":"园艺系、农化系参与组建食品工业系","type":"调出","region":"中南"},{"from":"中山大学","to":"南京大学","dept":"天文系调出","type":"调出","region":"中南"},{"from":"中山大学","to":"中央民族学院","dept":"人类学系调出","type":"调出","region":"中南"},{"from":"武汉大学","to":"中山大学","dept":"外文系英文组调出","type":"调出","region":"中南"},{"from":"湖南大学／广西大学／南昌大学／河南大学","to":"中山大学","dept":"广西大学、南昌大学等文理科支援","type":"调出","region":"中南"},{"from":"湖南大学／广西大学／南昌大学／河南大学","to":"武汉大学","dept":"广西大学、南昌大学等文理科支援","type":"调出","region":"中南"},{"from":"四川大学","to":"西南农学院","dept":"园艺、植物病虫害、蚕桑、农化4系调出","type":"调出","region":"西南"},{"from":"重庆大学","to":"西南农学院","dept":"农业系科调出","type":"调出","region":"西南"},{"from":"四川大学","to":"四川农学院（今四川农业大学）","dept":"农学院剩余部分迁雅安独立","type":"调出","region":"西南"},{"from":"四川大学","to":"西南政法学院（今西南政法大学）","dept":"法律、政治两系400余人调重庆参与组建","type":"调出","region":"西南"},{"from":"重庆大学","to":"西南政法学院（今西南政法大学）","dept":"法学院调出","type":"调出","region":"西南"},{"from":"四川大学","to":"四川化工学院","dept":"化工系及农产制造专业调出","type":"调出","region":"西南"},{"from":"重庆大学","to":"四川化工学院","dept":"化学化工系调出","type":"调出","region":"西南"},{"from":"四川大学","to":"重庆大学","dept":"地学系地质组调出","type":"调出","region":"西南"},{"from":"重庆大学","to":"四川大学","dept":"文学院、理学院（1953年）调入","type":"调出","region":"西南"},{"from":"华西大学（原华西协合大学）","to":"四川大学","dept":"中文、历史、数学、物理、化学等系调出","type":"调出","region":"西南"},{"from":"重庆大学","to":"华西大学（原华西协合大学）","dept":"医学院调出","type":"调出","region":"西南"},{"from":"华西大学（原华西协合大学）","to":"西南师范学院（今西南大学）","dept":"外语、音乐、生物等系调出","type":"调出","region":"西南"},{"from":"四川大学","to":"西南师范学院（今西南大学）","dept":"教育系及专修科调出","type":"调出","region":"西南"},{"from":"重庆大学","to":"西南师范学院（今西南大学）","dept":"中文、外语系及体育系科调出","type":"调出","region":"西南"},{"from":"四川大学","to":"四川财经学院（今西南财经大学）","dept":"经济系部分力量参与筹建","type":"调出","region":"西南"},{"from":"重庆大学","to":"四川财经学院（今西南财经大学）","dept":"商学院调出","type":"调出","region":"西南"},{"from":"四川大学","to":"西南新建院校群","dept":"工学院独立为成都工学院（1954年）","type":"调出","region":"西南"},{"from":"四川大学","to":"南京大学","dept":"地理、气象组大部调出","type":"调出","region":"西南"},{"from":"重庆大学","to":"唐山铁道学院（今西南交通大学）","dept":"铁道工程专业调出","type":"调出","region":"西南"},{"from":"重庆大学","to":"重庆建筑大学","dept":"土木建筑调出（2000年重回重大）","type":"调出","region":"西南"},{"from":"山东医学院","to":"华西大学（原华西协合大学）","dept":"药学系部分师生调入","type":"调出","region":"华东"},{"from":"浙江医学院","to":"华西大学（原华西协合大学）","dept":"药学系部分师生调入","type":"调出","region":"华东"},{"from":"西北工学院／西北大学等","to":"西北工业大学","dept":"1957年与西安航空学院合并组建","type":"合并组建","region":"西北"},{"from":"华东区新建专门学院群","to":"西北工业大学","dept":"华东航空学院1957年迁西安更名西安航空学院后合并","type":"合并组建","region":"华东"},{"from":"西安交通大学（交大西迁，非1952年调整）","to":"西北工业大学","dept":"1957年西安部分与西北工学院等合并催生","type":"后续迁并","region":"西北"},{"from":"交通大学（上海）","to":"西安交通大学（交大西迁，非1952年调整）","dept":"1955—1957年主体内迁西安","type":"后续迁并","region":"华东"}];
+document.getElementById('statRel').textContent = RELATIONS.length + ' 条';
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const REGION_ORDER = ['华北','东北','华东','中南','西南','西北'];
+const REGION_COLOR = {'华北':'#b3472a','东北':'#a9761c','华东':'#1f3a5f','中南':'#216b64','西南':'#6b4e8a','西北':'#52606d',
+  '总体概览':'#216b64','撤销院校去向':'#8a5a5a'};
+const roleOf = s => {
+  const t = s.tags||[];
+  if(t.includes('撤销拆分')) return 'abolished';
+  if(t.includes('新建')) return 'new';
+  if(t.includes('综合大学')) return 'comprehensive';
+  if(t.includes('工科大学')) return 'engineering';
+  return 'normal';
+};
+const shortName = n => String(n).replace(/（[^）]*）/g,'').replace(/\(.*?\)/g,'').replace(/／.*$/,'');
+const netLabel = n => {let s=shortName(n).replace(/^北京「|」$/g,'');return s.length>11?s.slice(0,10)+'…':s;};
+const byName = {}; SCHOOLS.forEach(s=>byName[s.name]=s);
+const outOf = {}, inOf = {};
+RELATIONS.forEach(r=>{ (outOf[r.from]=outOf[r.from]||[]).push(r); (inOf[r.to]=inOf[r.to]||[]).push(r); });
+const isMother = s => /五大母校/.test((s&&s.kind)||'');
+const keyFrom = new Set(SCHOOLS.filter(s=>(outOf[s.name]||[]).length>=3 || isMother(s)).map(s=>s.name));
+const isCore = r => r.type!=='调出' || isMother(byName[r.from]);
+const isHighlightNode = n => /大学|学院|党校/.test(n);
+function markTargets(text){
+  let t = esc(text);
+  const cand = [...new Set(RELATIONS.flatMap(r=>[r.from,r.to]).concat(SCHOOLS.map(s=>s.name)))].sort((a,b)=>b.length-a.length);
+  const known = cand.filter(n=>n.length>=3 && n.length<=24);
+  // 只对当前文本中明确出现的完整院校名做高亮，避免嵌套重复
+  const hits = [];
+  known.forEach(n=>{ const idx=t.indexOf(esc(n)); if(idx>=0 && !hits.some(h=>idx>=h.i && idx+esc(n).length<=h.j)) hits.push({i:idx,j:idx+esc(n).length,n}); });
+  hits.sort((a,b)=>a.i-b.i || b.j-a.j);
+  const picked=[]; let last=-1;
+  hits.forEach(h=>{ if(h.i>=last){picked.push(h); last=h.j;} });
+  let out='',p=0;
+  picked.forEach(h=>{ out+=t.slice(p,h.i)+'<span class="linkchip" data-goto="'+esc(h.n)+'">'+esc(h.n)+'</span>'; p=h.j; });
+  return out+t.slice(p);
+}
+
+/* ---------- view state ---------- */
+let view='mind', region='全部', rtype='全部', coreOnly=true, focusBranch=null;
+let tx=40, ty=40, scale=0.72;
+let selected=null;
+function applyTransform(){ $('scene').style.transform=`translate(${tx}px,${ty}px) scale(${scale})`; }
+function fitView(){
+  const w = view==='net'?1660:1410, h = Number($('scene').dataset.h||2600);
+  const detailW = $('detail').classList.contains('open') && $('main').clientWidth>=700 ? $('detail').offsetWidth : 0;
+  const vw = $('main').clientWidth - detailW - 40;
+  const vh = $('main').clientHeight - 40;
+  scale = Math.min(1, vw/w, vh/h);
+  scale = Math.max(0.24, Math.min(scale, 0.9));
+  tx = 12; ty = 14;
+  applyTransform();
+}
+function defaultView(){
+  const vw = $('main').clientWidth, vh = $('main').clientHeight;
+  if(vw<700){
+    scale = Math.max(0.42, Math.min(0.62, vw/720));
+    // 小屏将根节点纵向居中，避免一进来只看到零散分支
+    const rootY = Number($('scene').dataset.h||2600)/2 - 70;
+    tx = 10; ty = view==='net' ? 14 : vh/2 - (rootY+70)*scale;
+  } else { scale = view==='net'?0.72:0.68; tx = 24; ty = 18; }
+  applyTransform();
+}
+
+/* ---------- mindmap ---------- */
+function buildMind(){
+  $('scene').className='';
+  $('scene').style.height='';
+  const branches=[{name:'总体概览',list:[]}, ...REGION_ORDER.filter(r=>region==='全部'||r===region).map(r=>({name:r,list:SCHOOLS.filter(s=>s.region===r)}))];
+  const vx=430, cx=810, cardH=64;
+  const heights=branches.map(b=>{
+    if(b.name==='总体概览') return 248;
+    return Math.max(140, Math.ceil(b.list.length/2)*cardH + 22);
+  });
+  const totalH=heights.reduce((a,b)=>a+b+34,0);
+  $('scene').dataset.h=String(totalH+80);
+  const rootY = totalH/2 - 70;
+  let html='<div class="root" style="left:40px;top:'+rootY+'px">'+
+    '<div class="kick">1951—1953 · 中国高等教育结构性重组</div>'+
+    '<h2>1952 年全国高校<br>院系大调整</h2>'+
+    '<p>以大行政区为单位调配系科 · 校—院—系→校—系<br>私立及教会大学全部裁撤 · 专门学院体系成型</p></div>';
+  let edges='';
+  let y=30;
+  branches.forEach((b,bi)=>{
+    const h=heights[bi], by=y+h/2-34;
+    const col=REGION_COLOR[b.name];
+    const cnt = b.name==='总体概览'?'6 组数据 · 5 条做法':b.list.length+' 所院校';
+    html+='<div class="branch" data-branch="'+esc(b.name)+'" data-region="'+esc(b.name)+'" style="left:'+vx+'px;top:'+by+'px;border-color:'+col+'">'+
+      '<div class="bt" style="color:'+col+'">'+esc(b.name)+'<span class="num">'+cnt+'</span></div>'+
+      '<div class="bc">'+(b.name==='总体概览'?'方针 · 时间线 · 182 所构成':'点击聚焦 / 点击卡片看详情')+'</div></div>';
+    edges+=`<path d="M 310 ${rootY+70} C 370 ${rootY+70}, 370 ${by+34}, ${vx} ${by+34}" fill="none" stroke="${col}" stroke-width="2" opacity=".55"/>`;
+    if(b.name==='总体概览'){
+      const items=[['统计','211 → 201 → 182 所；3/4 高校参与；综合大学 55 → 14 所'],
+        ['五条做法','大区统筹 · 取消学院建制 · 综合大学调出应用学科 · 裁撤私立教会 · 统招统分'],
+        ['五大母校','浙江大学 · 南京大学 · 厦门大学 · 武汉大学 · 中山大学'],
+        ['时间线','1950.06 提出 → 1951.11 序幕 → 1952.09 基本完成 → 1953 底收尾'],
+        ['182 所构成','工业 39 · 师范 31 · 农林 29 · 医药 29 · 艺术 15 · 综合 14 · 语文 8 · 财经 6 · 体育 5 · 政法 4 · 民族 2'],
+        ['得失','建成专门学院体系支撑「一五」计划；但存在「过急」、连根拔掉重要系科等问题']];
+      items.forEach((it,i)=>{
+        const cy=y+8+i*38;
+        html+='<div class="mini" style="left:'+cx+'px;top:'+cy+'px"><span class="mt">'+it[0]+'</span>'+esc(it[1])+'</div>';
+        edges+=`<path d="M ${vx+170} ${by+34} C ${vx+210} ${by+34}, ${cx-30} ${cy+20}, ${cx} ${cy+20}" fill="none" stroke="${col}" stroke-width="1.2" opacity=".45"/>`;
+      });
+    } else {
+      const half=Math.ceil(b.list.length/2);
+      b.list.forEach((s,i)=>{
+        const coln=i<half?0:1, rown=i<half?i:i-half;
+        const px=cx+coln*300, py=y+8+rown*cardH;
+        const role=roleOf(s);
+        const outs=(outOf[s.name]||[]).slice(0,3).map(r=>shortName(r.to)).join('、');
+        const ins=(inOf[s.name]||[]).length;
+        html+='<div class="card role-'+role+'" data-school="'+esc(s.name)+'" style="left:'+px+'px;top:'+py+'px">'+
+          '<div class="cn">'+(isMother(s)?'<span class="star" title="五大母校">★</span>':'')+esc(shortName(s.name))+'</div>'+
+          '<div class="cm">'+esc(s.kind)+' · 调出 '+(outOf[s.name]||[]).length+' / 调入 '+ins+'</div>'+
+          '<div class="flow">'+(outs?'→ '+esc(outs):(ins?'← '+esc((inOf[s.name]||[]).slice(0,2).map(r=>shortName(r.from)).join('、')):'—'))+'</div></div>';
+        edges+=`<path d="M ${vx+170} ${by+34} C ${vx+210} ${by+34}, ${px-30} ${py+26}, ${px} ${py+26}" fill="none" stroke="${col}" stroke-width="1.1" opacity=".38"/>`;
+      });
+    }
+    y+=h+34;
+  });
+  $('edges').innerHTML=edges;
+  $('nodes').innerHTML=html;
+}
+
+/* ---------- network ---------- */
+const TYPE_COLOR={'调出':'#b3472a','合并组建':'#216b64','撤销分流':'#6b4e8a','整体并入':'#a9761c','后续迁并':'#52606d'};
+function buildNet(){
+  $('scene').className='net';
+  $('scene').dataset.h='1300';
+  let rels=RELATIONS.filter(r=>(region==='全部'||r.region===region)&&(rtype==='全部'||r.type===rtype)&&(!coreOnly||isCore(r)));
+  let nodes=[...new Set(rels.flatMap(r=>[r.from,r.to]))];
+  const deg={}; rels.forEach(r=>{deg[r.from]=(deg[r.from]||0)+1;deg[r.to]=(deg[r.to]||0)+1;});
+  const fromSet=new Set(rels.map(r=>r.from)), toSet=new Set(rels.map(r=>r.to));
+  const pureFrom=nodes.filter(n=>fromSet.has(n)&&!toSet.has(n));
+  const both=nodes.filter(n=>fromSet.has(n)&&toSet.has(n));
+  const pureTo=nodes.filter(n=>toSet.has(n)&&!fromSet.has(n));
+  const byRegion=n=>{const s=byName[n];return s?s.region:(RELATIONS.find(r=>r.from===n||r.to===n)||{}).region||'其他';};
+  const sortFn=(a,b)=>REGION_ORDER.indexOf(byRegion(a))-REGION_ORDER.indexOf(byRegion(b))||(deg[b]||0)-(deg[a]||0)||a.localeCompare(b,'zh');
+  pureFrom.sort(sortFn); both.sort(sortFn); pureTo.sort(sortFn);
+  const cols=[{arr:pureFrom,x:180},{arr:both,x:800},{arr:pureTo,x:1420}];
+  const maxRows=Math.max(1,...cols.map(c=>Math.ceil(c.arr.length/2)));
+  const step=Math.min(62, 1280/maxRows);
+  const pos={};
+  cols.forEach(c=>c.arr.forEach((n,i)=>{
+    const sub=i%2, row=Math.floor(i/2);
+    pos[n]={x:c.x+sub*188, y:70+row*step+step/2};
+  }));
+  const W=1660, H=Math.max(760, maxRows*step+110);
+  $('scene').dataset.h=String(H);
+  $('scene').style.height=H+'px';
+  let edges='';
+  rels.forEach((r,i)=>{
+    const a=pos[r.from], b=pos[r.to]; if(!a||!b) return;
+    const mx=(a.x+b.x)/2, c=TYPE_COLOR[r.type]||'#94a3b8';
+    const d=`M ${a.x} ${a.y} C ${mx} ${a.y}, ${mx} ${b.y}, ${b.x} ${b.y}`;
+    edges+=`<path class="ne" data-from="${esc(r.from)}" data-to="${esc(r.to)}" d="${d}" fill="none" stroke="${c}" stroke-width="${coreOnly?1.5:1.05}" opacity="${coreOnly?.42:.22}" marker-end="url(#ar)"/>`;
+  });
+  const marker=`<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#64748b"/></marker></defs>`;
+  $('edges').innerHTML=marker+edges;
+  let html='';
+  nodes.forEach(n=>{
+    const p=pos[n]; if(!p)return;
+    const s=byName[n];
+    const role=s?roleOf(s):'external';
+    const title=netLabel(n);
+    const sz=(deg[n]||1)>=6?'padding:7px 12px;font-size:12.5px':((deg[n]||1)>=3?'padding:6px 10px':'padding:4px 8px;font-size:11px');
+    html+=`<div class="nnode role-${role}" data-school="${esc(n)}" style="left:${p.x}px;top:${p.y}px;${sz}" title="${esc(n)}">${esc(title)}</div>`;
+  });
+  html+=`<div style="position:absolute;left:274px;top:20px;transform:translateX(-50%);font-weight:700;color:var(--brick);font-size:12px;white-space:nowrap">系科输出 / 撤销原校</div>`;
+  html+=`<div style="position:absolute;left:894px;top:20px;transform:translateX(-50%);font-weight:700;color:var(--navy);font-size:12px;white-space:nowrap">枢纽院校（既有调出也有调入）</div>`;
+  html+=`<div style="position:absolute;left:1514px;top:20px;transform:translateX(-50%);font-weight:700;color:var(--teal);font-size:12px;white-space:nowrap">新建 / 接收院校</div>`;
+  $('nodes').innerHTML=html;
+  $('netLegend').innerHTML='<b>连线类型</b><br>'+Object.entries(TYPE_COLOR).map(([k,v])=>`<span style="color:${v}">●</span> ${k}`).join(' &nbsp; ')+'<br><span style="color:#94a3b8">灰色节点：逐校明细外的衍生 / 接收院校</span>';
+  $('netLegend').classList.add('on');
+}
+function hoverNet(name){
+  document.querySelectorAll('.nnode').forEach(el=>{
+    const n=el.dataset.school;
+    const rel=name && (n===name || RELATIONS.some(r=>(r.from===name&&r.to===n)||(r.to===name&&r.from===n)));
+    el.classList.toggle('hot',!!name&&n===name); el.classList.toggle('dim',!!name&&!rel);
+  });
+  document.querySelectorAll('.ne').forEach(el=>{
+    const hit=name && (el.dataset.from===name||el.dataset.to===name);
+    el.classList.toggle('hot',!!hit); el.classList.toggle('dim',!!name&&!hit);
+  });
+}
+
+/* ---------- detail ---------- */
+function showDetail(name, idx){
+  let s=null, ab=null;
+  if(idx!==undefined && idx!==null){ ab=ABOLISHED[idx]; s={name:ab[0],region:'撤销院校',kind:ab[1],tags:['撤销拆分'],before:'原私立 / 教会或旧建制院校',out:[ab[2]],in:[],after:ab[2],src:'逐校整理·撤销院校去向速查'}; }
+  else s=byName[name]||{name:name,region:'衍生/接收院校',kind:'1952年调整中新建或接收系科的院校',tags:['新建'],before:'—',out:[],in:[],after:'—',src:'见关联院校校史'};
+  selected=s.name;
+  $('dtitle').textContent=s.name;
+  $('dmeta').textContent=[s.region,s.kind].filter(Boolean).join(' · ');
+  let h='<div class="sec"><div class="tags">'+(s.tags||[]).map(t=>'<span class="tag">'+esc(t)+'</span>').join('')+'</div></div>';
+  const sec=(title,body)=>h+='<div class="sec"><h4>'+title+'</h4>'+body+'</div>';
+  if(s.before) sec('调整前', '<p>'+markTargets(s.before)+'</p>');
+  if(s.out&&s.out.length) sec('调出 / 分流（'+s.out.length+'）','<ul>'+s.out.map(x=>'<li>'+markTargets(x)+'</li>').join('')+'</ul>');
+  if(s.in&&s.in.length) sec('调入 / 来源（'+s.in.length+'）','<ul>'+s.in.map(x=>'<li>'+markTargets(x)+'</li>').join('')+'</ul>');
+  if(s.after) sec('调整后 / 最终走向','<p>'+markTargets(s.after)+'</p>');
+  const outs=(outOf[s.name]||[]); const ins=(inOf[s.name]||[]);
+  if(outs.length||ins.length){
+    let rh='';
+    outs.forEach(r=>rh+=`<div class="relitem"><span class="rt">${esc(shortName(s.name))} → <span class="linkchip" data-goto="${esc(r.to)}">${esc(shortName(r.to))}</span></span><div class="rd">${esc(r.dept)} · ${esc(r.type)}</div></div>`);
+    ins.forEach(r=>rh+=`<div class="relitem" style="border-left-color:var(--brick)"><span class="rt"><span class="linkchip" data-goto="${esc(r.from)}">${esc(shortName(r.from))}</span> → ${esc(shortName(s.name))}</span><div class="rd">${esc(r.dept)} · ${esc(r.type)}</div></div>`);
+    sec('结构化院校关系（流出 '+outs.length+' / 流入 '+ins.length+'）',rh);
+  }
+  if(s.src) sec('资料来源','<p style="color:var(--muted);font-size:11px">'+esc(s.src)+'</p>');
+  $('dbody').innerHTML=h;
+  $('detail').classList.add('open');
+  $('detailMask').classList.add('on');
+}
+function closeDetail(){ $('detail').classList.remove('open'); $('detailMask').classList.remove('on'); selected=null; }
+function gotoSchool(name){
+  // 精确匹配优先，其次尝试解析今名映射
+  const abIdx=ABOLISHED.findIndex(a=>a[0]===name);
+  if(abIdx>=0){ showDetail(null,abIdx); return; }
+  let exact=byName[name];
+  if(!exact){
+    const alias={
+      '北京农业大学（今中国农业大学）':'北京「八大学院」','北京政法学院（今中国政法大学）':'北京政法学院／中央财经学院',
+      '北京医学院（今北京大学医学部）':'北京「八大学院」','北京地质学院（今中国地质大学）':'北京「八大学院」',
+      '北京航空学院（今北京航空航天大学）':'北京「八大学院」','北京石油学院（今中国石油大学）':'北京「八大学院」',
+      '北京矿业学院（今中国矿业大学）':'北京「八大学院」','北京钢铁学院（今北京科技大学）':'北京「八大学院」',
+      '南京工学院（今东南大学）':'华东区新建专门学院群','南京师范学院（今南京师范大学）':'华东区新建专门学院群',
+      '南京农学院（今南京农业大学）':'华东区新建专门学院群','南京林学院（今南京林业大学）':'华东区新建专门学院群',
+      '华东水利学院（今河海大学）':'华东区新建专门学院群','华东航空学院（后西北工业大学）':'华东区新建专门学院群',
+      '华东化工学院（今华东理工大学）':'华东区新建专门学院群','华东纺织工学院（今东华大学）':'华东区新建专门学院群',
+      '上海财政经济学院（今上海财经大学）':'华东区新建专门学院群','华东政法学院（今华东政法大学）':'华东区新建专门学院群',
+      '华东体育学院（今上海体育学院）':'华东区新建专门学院群','上海交通大学医学院（原上海第二医学院）':'上海医学院／上海第二医学院',
+      '华南工学院（今华南理工大学）':'中南新建院校群（粤、鄂、湘）','华南农学院（今华南农业大学）':'中南新建院校群（粤、鄂、湘）',
+      '华中工学院（今华中科技大学）':'中南新建院校群（粤、鄂、湘）','华中农学院（今华中农业大学）':'中南新建院校群（粤、鄂、湘）',
+      '中南矿冶学院（今中南大学）':'中南新建院校群（粤、鄂、湘）','中南土木建筑学院（今湖南大学）':'中南新建院校群（粤、鄂、湘）',
+      '中南财经学院／中南政法学院（今中南财经政法大学）':'中南新建院校群（粤、鄂、湘）',
+      '西南师范学院（今西南大学）':'西南新建院校群','西南政法学院（今西南政法大学）':'西南新建院校群',
+      '四川财经学院（今西南财经大学）':'西南新建院校群','四川农学院（今四川农业大学）':'西南新建院校群',
+      '西南交通大学':'唐山铁道学院（今西南交通大学）','西北工业大学':'西北工学院／西北大学等'
+    };
+    const ab2=ABOLISHED.findIndex(a=>a[0]===name.split('（')[0]);
+    if(ab2>=0){ showDetail(null,ab2); return; }
+    exact=byName[alias[name]]||null;
+  }
+  showDetail(exact?exact.name:name);
+}
+
+/* ---------- render ---------- */
+function render(){
+  $('coreBtn').classList.toggle('on',coreOnly);
+  $('netLegend').classList.toggle('on',view==='net');
+  const touch = window.matchMedia && window.matchMedia('(pointer:coarse)').matches;
+  $('hint').textContent = touch
+    ? (view==='mind' ? '单指拖动 · 双指缩放 · 点卡片看详情 · ★五大母校' : '单指拖动 · 双指缩放 · 点节点看详情')
+    : (view==='mind'
+      ? '拖拽平移 · 滚轮缩放 · 点击院校卡片查看详情 · 点击大区聚焦 · ★为「五大母校」'
+      : '拖拽平移 · 滚轮缩放 · 悬停节点高亮关联连线 · 点击节点查看详情（箭头：来源 → 接收）');
+  if(view==='mind') buildMind(); else buildNet();
+  renderFilter();
+}
+function renderFilter(){
+  if(view==='mind' && focusBranch){
+    const br=document.querySelector('.branch[data-branch="'+focusBranch+'"]');
+    if(br){
+      const h=parseFloat(br.style.top), vh=$('main').clientHeight, vw=$('main').clientWidth;
+      scale=vw<700 ? .62 : Math.min(1,Math.max(.7,vh/700)); tx=vw<700?12:60; ty=vh/2-(h+34)*scale; applyTransform();
+    }
+  }
+}
+
+/* ---------- events ---------- */
+$('viewSeg').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  view=b.dataset.view;
+  document.querySelectorAll('#viewSeg button').forEach(x=>x.classList.toggle('on',x===b));
+  if(view!=='net') $('netLegend').classList.remove('on');
+  render(); defaultView();
+});
+$('regionSel').addEventListener('change',e=>{region=e.target.value; render(); defaultView();});
+$('typeSel').addEventListener('change',e=>{rtype=e.target.value; if(view!=='net'){view='net';document.querySelectorAll('#viewSeg button').forEach(x=>x.classList.toggle('on',x.dataset.view==='net'));} render(); defaultView();});
+$('coreBtn').addEventListener('click',()=>{coreOnly=!coreOnly; render(); defaultView();});
+$('fitBtn').addEventListener('click',fitView);
+$('zin').addEventListener('click',()=>{scale=Math.min(2,scale*1.2);applyTransform();});
+$('zout').addEventListener('click',()=>{scale=Math.max(.2,scale/1.2);applyTransform();});
+$('zreset').addEventListener('click',defaultView);
+$('dclose').addEventListener('click',closeDetail);
+$('fsExit').addEventListener('click',()=>{
+  if(document.exitFullscreen)document.exitFullscreen();
+  else if(document.webkitExitFullscreen)document.webkitExitFullscreen();
+});
+$('detailMask').addEventListener('click',closeDetail);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDetail();});
+// 移动端底部详情弹层：下滑标题栏关闭（无 Esc 键时也可便捷退出）
+(function(){
+  const handle=$('dhandle'), detail=$('detail');
+  let sy=0, dy=0, active=false;
+  handle.addEventListener('touchstart',e=>{
+    if($('main').clientWidth>=700 || e.target.closest('#dclose'))return;
+    active=true; sy=e.touches[0].clientY; dy=0; detail.style.transition='none';
+  },{passive:true});
+  handle.addEventListener('touchmove',e=>{
+    if(!active)return;
+    dy=Math.max(0,e.touches[0].clientY-sy);
+    detail.style.transform='translateY('+dy+'px)';
+  },{passive:true});
+  handle.addEventListener('touchend',()=>{
+    if(!active)return; active=false; detail.style.transition='';
+    if(dy>80)closeDetail(); else detail.style.transform='';
+  });
+})();
+$('search').addEventListener('input',e=>{
+  const q=e.target.value.trim();
+  document.querySelectorAll('.card,.nnode').forEach(el=>el.style.outline='');
+  if(!q)return;
+  let first=null;
+  document.querySelectorAll('.card,.nnode').forEach(el=>{
+    const key=(el.dataset.school||el.querySelector('.cn')?.textContent||'');
+    if(key.includes(q)){el.style.outline='3px solid #a9761c';el.style.outlineOffset='2px';if(!first)first=el;}
+  });
+  if(first){
+    const x=parseFloat(first.style.left), y=parseFloat(first.style.top);
+    const vw=$('main').clientWidth, vh=$('main').clientHeight;
+    scale=Math.max(scale,.85); tx=vw/2-x*scale; ty=vh/2-y*scale; applyTransform();
+  }
+});
+// canvas pan & zoom
+let dragging=false,sx,sy,stx,sty;
+$('canvas').addEventListener('mousedown',e=>{if(e.target.closest('.card,.branch,.nnode'))return;dragging=true;sx=e.clientX;sy=e.clientY;stx=tx;sty=ty;$('canvas').classList.add('drag');});
+window.addEventListener('mousemove',e=>{if(!dragging)return;tx=stx+e.clientX-sx;ty=sty+e.clientY-sy;applyTransform();});
+window.addEventListener('mouseup',()=>{dragging=false;$('canvas').classList.remove('drag');});
+$('canvas').addEventListener('wheel',e=>{e.preventDefault();const f=e.deltaY<0?1.12:1/1.12;
+  const r=$('canvas').getBoundingClientRect(), mx=e.clientX-r.left, my=e.clientY-r.top;
+  const ns=Math.max(.2,Math.min(2.2,scale*f)); tx=mx-(mx-tx)*ns/scale; ty=my-(my-ty)*ns/scale; scale=ns; applyTransform();},{passive:false});
+// 移动端手势：单指拖动平移 + 双指捏合缩放
+(function(){
+  const c=$('canvas'); let pan=null, pinch=null, suppressClick=false;
+  window.__mmSuppressClick=()=>suppressClick;
+  const mid=e=>({x:(e.touches[0].clientX+e.touches[1].clientX)/2,y:(e.touches[0].clientY+e.touches[1].clientY)/2,
+    d:Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY)});
+  c.addEventListener('touchstart',e=>{
+    if(e.touches.length===2){
+      const m=mid(e), r=c.getBoundingClientRect();
+      pinch={d:m.d,scale:scale,mx:m.x-r.left,my:m.y-r.top,tx:tx,ty:ty}; pan=null;
+    } else if(e.touches.length===1){
+      // 落在卡片上也可起手拖动；位移 <8px 时仍作为点击处理
+      pan={x:e.touches[0].clientX,y:e.touches[0].clientY,tx:tx,ty:ty,moved:false};
+    }
+  },{passive:true});
+  c.addEventListener('touchmove',e=>{
+    if(pinch && e.touches.length===2){
+      e.preventDefault();
+      const m=mid(e), r=c.getBoundingClientRect(), mx=m.x-r.left, my=m.y-r.top;
+      const ns=Math.max(.2,Math.min(2.2,pinch.scale*m.d/pinch.d));
+      tx=mx-(mx-pinch.tx)*ns/pinch.scale; ty=my-(my-pinch.ty)*ns/pinch.scale; scale=ns; applyTransform();
+    } else if(pan && e.touches.length===1){
+      const dx=e.touches[0].clientX-pan.x, dy=e.touches[0].clientY-pan.y;
+      if(!pan.moved && Math.hypot(dx,dy)<8)return;
+      e.preventDefault(); pan.moved=true;
+      tx=pan.tx+dx; ty=pan.ty+dy; applyTransform();
+    }
+  },{passive:false});
+  c.addEventListener('touchend',e=>{
+    if(pan&&pan.moved){suppressClick=true;setTimeout(()=>suppressClick=false,350);}
+    if(e.touches.length===0){pan=null;pinch=null;}
+    else if(e.touches.length===1 && pinch){pan={x:e.touches[0].clientX,y:e.touches[0].clientY,tx:tx,ty:ty,moved:false};pinch=null;}
+  });
+})();
+// delegation
+document.addEventListener('click',e=>{
+  if(window.__mmSuppressClick && window.__mmSuppressClick())return; // 拖动后不误触卡片详情
+  const go=e.target.closest('[data-goto]');
+  if(go){gotoSchool(go.dataset.goto);return;}
+  const card=e.target.closest('.card');
+  if(card && card.dataset.school){ showDetail(card.dataset.school); return; }
+  const nn=e.target.closest('.nnode');
+  if(nn){showDetail(nn.dataset.school);return;}
+  const br=e.target.closest('.branch');
+  if(br){
+    const name=br.dataset.branch;
+    focusBranch=focusBranch===name?null:name;
+    document.querySelectorAll('.branch').forEach(b=>b.classList.toggle('focus',b.dataset.branch===focusBranch));
+    if(focusBranch){
+      const h=parseFloat(br.style.top), vh=$('main').clientHeight, vw=$('main').clientWidth;
+      scale=vw<700 ? .62 : Math.min(1,Math.max(.7,vh/700)); tx=vw<700?12:60; ty=vh/2-(h+34)*scale; applyTransform();
+    } else fitView();
+    return;
+  }
+});
+document.addEventListener('mouseover',e=>{
+  if(view!=='net')return;
+  const nn=e.target.closest('.nnode'); hoverNet(nn?nn.dataset.school:null);
+});
+render(); defaultView();
+</script>
+</body>
+</html>

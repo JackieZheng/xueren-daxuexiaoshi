@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>1952年全国高等学校院系调整·逐校整理 Ver:1.0.16</title>
+<title>1952年全国高等学校院系调整·逐校整理 Ver:1.0.17</title>
 <style>
 :root{
   --bg:#f7f5f0; --paper:#ffffff; --ink:#22303f; --muted:#66727e;
@@ -94,18 +94,45 @@ input[type=search]:focus{border-color:var(--navy);box-shadow:0 0 0 3px rgba(31,5
 .empty{text-align:center;padding:40px;color:var(--muted)}
 .note{font-size:12.5px;color:var(--muted);background:#fbfaf6;border:1px solid var(--line);
   border-radius:8px;padding:12px 16px;margin-top:14px}
+/* 撤销院校去向速查（合并自院校调整思维导图） */
+.ab-note{font-size:13px;color:var(--muted);margin:-6px 0 14px}
+.ab-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.ab-card{background:var(--paper);border:1px solid var(--line);border-left:4px solid var(--purple);
+  border-radius:9px;padding:12px 14px;box-shadow:var(--shadow);transition:.15s}
+.ab-card:hover{box-shadow:0 4px 16px rgba(31,58,95,.1);transform:translateY(-1px)}
+.ab-card .t{font-size:14px;font-weight:700;color:var(--navy);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ab-card .k{font-size:10px;background:var(--purple-soft);color:var(--purple);padding:2px 7px;border-radius:9px;font-weight:600}
+.ab-card .d{font-size:12.5px;color:#475569;line-height:1.65;margin-top:6px}
+@media(max-width:760px){.ab-grid{grid-template-columns:1fr}}
+/* 院校调整思维导图模块（独立交互页嵌入） */
+.mm-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.mm-tip{font-size:13px;color:var(--muted);margin:0;flex:1 1 320px}
+.mm-actions{display:flex;gap:8px;flex-shrink:0;margin-left:auto}
+.mm-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border:1px solid var(--line);border-radius:7px;
+  background:#fff;color:var(--navy);font-size:13px;text-decoration:none;cursor:pointer;white-space:nowrap}
+.mm-btn:hover{border-color:var(--navy);background:var(--navy-soft)}
+.mm-box{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;box-shadow:var(--shadow)}
+.mm-frame{display:block;width:100%;height:min(78vh,760px);min-height:520px;border:0}
+.mm-box:fullscreen .mm-frame,.mm-box:-webkit-full-screen .mm-frame{height:100vh;min-height:0}
+/* 全屏态右上角关闭按钮（手机无 Esc 键时退出） */
+.mm-fs-exit{position:fixed;top:10px;right:10px;z-index:9999;width:34px;height:34px;border:1px solid var(--line);border-radius:7px;
+  background:var(--paper);color:var(--navy);font-size:20px;line-height:1;display:none;align-items:center;justify-content:center;
+  cursor:pointer;box-shadow:var(--shadow);padding:0}
+.mm-fs-exit:hover{border-color:var(--navy)}
+.mm-box:fullscreen .mm-fs-exit,.mm-box:-webkit-full-screen .mm-fs-exit{display:flex}
 footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);text-align:center}
 @media(max-width:900px){.stats{grid-template-columns:repeat(3,1fr)}.cards,.grid2{grid-template-columns:1fr}
   h1{font-size:24px}}
+@media(max-width:600px){.mm-frame{height:72vh;min-height:440px}.mm-fs-exit{width:38px;height:38px;font-size:22px}}
 .gh-badges{display:flex;flex-direction:row;flex-wrap:nowrap;justify-content:center;align-items:center;gap:5px;margin:0 0 12px}
 .gh-badges img{display:block;flex:0 0 auto;width:auto;height:clamp(9px,calc((100cqw - 20px) / 23.45),20px)}
-@media print{nav,.controls,.chips,.gh-badges{display:none}body{background:#fff}.card{break-inside:avoid}}
+@media print{nav,.controls,.chips,.gh-badges,.mm-bar{display:none}body{background:#fff}.card{break-inside:avoid}}
 </style>
 </head>
 <body>
 <header>
   <div class="wrap">
-      <p class="gh-badges" id="cover-gh-badges" align="center" dir="auto"><script src="./gh_badges.js?v=1.0.16"></script></p>
+      <p class="gh-badges" id="cover-gh-badges" align="center" dir="auto"><script src="./gh_badges.js?v=1.0.17"></script></p>
     <div class="kicker">1951—1953 · 中国高等教育结构性重组</div>
     <h1 id="title"></h1>
     <p class="sub" id="sub"></p>
@@ -118,6 +145,7 @@ footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);font-si
   <a href="#overview" class="active">总体概览</a>
   <a href="#schools">逐校调整明细</a>
   <a href="#abolished">撤销院校去向</a>
+  <a href="#mindmap">院校调整思维导图</a>
   <a href="#notes">口径与说明</a>
 </div></nav>
 <div class="wrap">
@@ -154,16 +182,31 @@ footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);font-si
 
   <section id="abolished">
     <h2>三、撤销院校去向速查</h2>
-    <div class="panel" style="padding:6px 16px;overflow-x:auto">
-      <table>
-        <thead><tr><th>原校名</th><th>性质</th><th>主要去向</th></tr></thead>
-        <tbody id="abolishedBody"></tbody>
-      </table>
+    <p class="ab-note">私立高校（含教会大学）全部裁撤，系科、师生、校舍与设备并入公立高校 · 共 <span id="abTotal"></span> 组</p>
+    <div class="controls" style="margin-bottom:14px">
+      <input type="search" id="abQ" placeholder="搜索原校名、性质或去向，如：燕京大学 / 教会大学 / 华东师大…">
+      <span class="count" id="abCount"></span>
+    </div>
+    <div class="ab-grid" id="abGrid"></div>
+  </section>
+
+  <section id="mindmap">
+    <h2>四、院校调整思维导图</h2>
+    <div class="mm-bar">
+      <p class="mm-tip">以交互式思维导图呈现院校拆分、合并与去向关系，支持切换「思维导图 / 院校关系网络」，可按大区、关系类型筛选与搜索，点击卡片查看详情。</p>
+      <div class="mm-actions">
+        <button class="mm-btn" id="mmFsBtn" type="button">⛶ 全屏查看</button>
+        <a class="mm-btn" href="./1952-mindmap.html" target="_blank" rel="noopener">↗ 新窗口打开</a>
+      </div>
+    </div>
+    <div class="mm-box" id="mmBox">
+      <button class="mm-fs-exit" id="mmFsExit" type="button" aria-label="退出全屏">×</button>
+      <iframe class="mm-frame" src="./1952-mindmap.html?v=1.0.17" title="1952年全国高等学校院系调整 · 院校调整思维导图"></iframe>
     </div>
   </section>
 
   <section id="notes">
-    <h2>四、口径与资料说明</h2>
+    <h2>五、口径与资料说明</h2>
     <div class="panel">
       <ul>
         <li>以各高校官方校史、教育部及权威史料为主，多源交叉核验；同一事项存在不同记载时，优先采用相关高校官方口径，或并列注明差异。</li>
@@ -193,7 +236,18 @@ $('methods').innerHTML = O.methods.map(x=>`<li>${x}</li>`).join('');
 $('evaluation').innerHTML = O.evaluation.map(x=>`<li>${x}</li>`).join('');
 $('timeline').innerHTML = O.timeline.map(([t,d])=>`<div class="item"><span class="t">${t}</span>${d}</div>`).join('');
 $('composition').innerHTML = O.composition.map(([l,n])=>`<div class="comp"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('');
-$('abolishedBody').innerHTML = DATA.abolished.map(([a,b,c])=>`<tr><td><b>${a}</b></td><td>${b}</td><td>${c}</td></tr>`).join('');
+const AB = DATA.abolished;
+$('abTotal').textContent = AB.length;
+function renderAbolished(q=''){
+  const t = q.trim().toLowerCase();
+  const list = AB.filter(([a,b,c])=>!t || (a+' '+b+' '+c).toLowerCase().includes(t));
+  $('abCount').textContent = `当前显示 ${list.length} / 共 ${AB.length} 组`;
+  $('abGrid').innerHTML = list.length
+    ? list.map(([a,b,c])=>`<div class="ab-card"><div class="t">${a}<span class="k">${b}</span></div><div class="d">${c}</div></div>`).join('')
+    : '<div class="empty">没有匹配的撤销院校</div>';
+}
+$('abQ').addEventListener('input', e=>renderAbolished(e.target.value));
+renderAbolished();
 
 const regions = ['全部','华北','东北','华东','中南','西南','西北'];
 const tags = ['全部', ...Array.from(new Set(S.flatMap(s=>s.tags)))];
@@ -242,7 +296,27 @@ document.querySelectorAll('nav a').forEach(a=>a.addEventListener('click',()=>{
   document.querySelectorAll('nav a').forEach(x=>x.classList.remove('active'));
   a.classList.add('active');
 }));
+// 院校调整思维导图模块全屏
+(function(){
+  var box=document.getElementById('mmBox'), btn=document.getElementById('mmFsBtn');
+  if(!box||!btn)return;
+  function sync(){btn.textContent=document.fullscreenElement===box?'✕ 退出全屏':'⛶ 全屏查看';}
+  btn.addEventListener('click',function(){
+    if(document.fullscreenElement===box){document.exitFullscreen&&document.exitFullscreen();}
+    else if(box.requestFullscreen){box.requestFullscreen();}
+    else if(box.webkitRequestFullscreen){box.webkitRequestFullscreen();}
+    else{window.open('./1952-mindmap.html','_blank');}
+  });
+  var exit=document.getElementById('mmFsExit');
+  function exitFs(){
+    if(document.exitFullscreen)document.exitFullscreen();
+    else if(document.webkitExitFullscreen)document.webkitExitFullscreen();
+  }
+  if(exit)exit.addEventListener('click',exitFs);
+  document.addEventListener('fullscreenchange',sync);
+  document.addEventListener('webkitfullscreenchange',sync);
+})();
 </script>
-  <script src="./gh_badges_refresh.js?v=1.0.16"></script>
+  <script src="./gh_badges_refresh.js?v=1.0.17"></script>
 </body>
 </html>
