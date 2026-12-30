@@ -7,12 +7,11 @@
   padding: 12px 16px; margin-bottom: 14px;
 }
 .sch-picker-label { font-size: 13px; color: var(--ink-3); white-space: nowrap; }
-.school-select {
-  border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px;
-  font-size: 14px; background: #fff; color: var(--ink); min-width: 260px; max-width: 100%;
-  outline: none; cursor: pointer;
+.dd-host[data-for="school-select"] { min-width: 260px; max-width: 100%; }
+.dd-host[data-for="school-select"] .dd-trigger {
+  border: 1px solid var(--line); border-radius: var(--dd-radius); padding: 7px 12px;
+  font-size: 14px; background: #fff; color: var(--ink); min-height: 36px;
 }
-.school-select:focus { border-color: var(--brand); }
 .sch-picker-count { font-size: 12px; color: var(--ink-3); }
 
 /* ---------- 学校头卡 ---------- */
@@ -184,7 +183,8 @@
 .ev-name-link:hover { text-decoration: underline; color: var(--brand); }
 
 @media (max-width: 720px) {
-  .school-select { min-width: 0; flex: 1 1 auto; min-height: 44px; } /* 选校器加大到拇指区 */
+  .dd-host[data-for="school-select"] { min-width: 0; flex: 1 1 auto; } /* 选校器加大到拇指区 */
+  .dd-host[data-for="school-select"] .dd-trigger { min-height: 44px; }
   .sch-picker { gap: 8px; }
   .sch-picker-count { flex: 1 1 100%; margin-top: 2px; }
   /* 14 个事件类型胶囊改单行横向滚动：不再折 5 行占满屏幕（横向原生滑动） */

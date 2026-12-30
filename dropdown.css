@@ -1,0 +1,67 @@
+/* 自定义下拉框 · 三页共用（配色与圆角由页面 CSS 变量覆写，保持各页风格统一） */
+:root {
+  --dd-accent: var(--brand, #b03a2e);
+  --dd-accent-soft: #fdf3f1;
+  --dd-ring: rgba(176, 58, 46, .12);
+  --dd-border: var(--line, #e3e8ee);
+  --dd-ink: var(--ink, #1f2328);
+  --dd-muted: var(--ink-3, #8a94a0);
+  --dd-radius: 8px;
+  --dd-shadow: 0 8px 24px rgba(31, 35, 40, .12);
+}
+
+.dd-host { position: relative; display: inline-flex; align-items: center; flex: 0 0 auto; min-width: 0; }
+.dd-native {
+  position: absolute !important; width: 1px !important; height: 1px !important;
+  padding: 0 !important; margin: -1px !important; overflow: hidden !important;
+  clip: rect(0 0 0 0) !important; white-space: nowrap !important;
+  border: 0 !important; opacity: 0 !important; pointer-events: none !important;
+}
+.dd-trigger {
+  display: inline-flex; align-items: center; justify-content: space-between; gap: 8px;
+  width: 100%; min-height: 32px; padding: 6px 10px;
+  border: 1px solid var(--dd-border); border-radius: var(--dd-radius);
+  background: #fff; color: var(--dd-ink); font: inherit; font-size: 13px; line-height: 1.4;
+  cursor: pointer; user-select: none; white-space: nowrap; text-align: left;
+  transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+}
+.dd-trigger:hover { border-color: var(--dd-accent); }
+.dd-trigger:focus-visible, .dd-host.open .dd-trigger {
+  border-color: var(--dd-accent); box-shadow: 0 0 0 3px var(--dd-ring); outline: none;
+}
+.dd-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dd-arrow { width: 12px; height: 12px; flex: 0 0 auto; color: var(--dd-muted); transition: transform .18s ease, color .18s ease; }
+.dd-host.open .dd-arrow { transform: rotate(180deg); color: var(--dd-accent); }
+
+.dd-menu {
+  position: fixed; z-index: 99999; display: none; flex-direction: column;
+  background: #fff; border: 1px solid var(--dd-border); border-radius: var(--dd-radius);
+  box-shadow: var(--dd-shadow); padding: 5px; overflow: hidden;
+  font: inherit; font-size: 13px; color: var(--dd-ink);
+}
+.dd-menu.open { display: flex; }
+.dd-search {
+  border: 1px solid var(--dd-border); border-radius: 6px; padding: 6px 9px;
+  font: inherit; font-size: 12px; background: #fff; color: var(--dd-ink);
+  outline: none; margin: 2px 2px 5px;
+}
+.dd-search:focus { border-color: var(--dd-accent); box-shadow: 0 0 0 2px var(--dd-ring); }
+.dd-list { overflow-y: auto; max-height: min(50vh, 320px); overscroll-behavior: contain; }
+.dd-group { padding: 7px 9px 3px; font-size: 11px; font-weight: 600; color: var(--dd-muted); letter-spacing: .02em; }
+.dd-opt {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 7px 9px; border-radius: 6px; cursor: pointer;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.dd-opt:hover, .dd-opt.active { background: var(--dd-accent-soft); }
+.dd-opt.selected { color: var(--dd-accent); font-weight: 600; background: var(--dd-accent-soft); }
+.dd-opt-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.dd-check { width: 12px; height: 12px; flex: 0 0 auto; color: var(--dd-accent); visibility: hidden; }
+.dd-opt.selected .dd-check { visibility: visible; }
+.dd-empty { padding: 10px; font-size: 12px; color: var(--dd-muted); text-align: center; }
+
+@media (max-width: 600px) {
+  .dd-trigger { min-height: 38px; }
+  .dd-menu { font-size: 14px; }
+  .dd-list { max-height: min(60vh, 380px); }
+}

@@ -106,8 +106,8 @@ main.wrap { padding-top: 20px; padding-bottom: 40px; }
 
 .rightbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .metric { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2); }
-.metric select {
-  border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px;
+.metric .dd-trigger {
+  border: 1px solid var(--line); border-radius: var(--dd-radius); padding: 6px 10px;
   font-size: 13px; background: #fff; color: var(--ink);
 }
 #search {

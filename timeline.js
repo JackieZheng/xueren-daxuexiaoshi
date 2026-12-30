@@ -490,6 +490,18 @@
     }
   });
 
+  /* 桌面鼠标悬停事件气泡显示详情（触屏由上方 onTap 处理；拖拽中不弹出） */
+  if (window.matchMedia && window.matchMedia("(hover: hover)").matches) {
+    const onBubbleHover = function (e) {
+      if (viewportEl.classList.contains("dragging")) { hideTip(); return; }
+      const b = e.target && e.target.closest ? e.target.closest(".tl-bubble") : null;
+      if (b) showTip(b); else hideTip();
+    };
+    viewportEl.addEventListener("pointerover", onBubbleHover);
+    viewportEl.addEventListener("pointermove", onBubbleHover);
+    viewportEl.addEventListener("pointerleave", hideTip);
+  }
+
   /* ---------- 全屏横屏播放（复用 fullscreen.js 通用模块） ----------
    * 进入全屏即自动开始滚动（paused=false）；退出恢复进入前的播放/暂停状态。
    */
