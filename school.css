@@ -24,6 +24,7 @@
 .sch-en { font-size: 13px; color: var(--ink-3); margin-top: 6px; }
 .sch-badges { display: flex; gap: 6px; flex-wrap: wrap; }
 .sch-badge { color: #fff; border-radius: 6px; padding: 3px 10px; font-size: 12px; font-weight: 600; }
+.sch-tag { color: var(--brand); background: rgba(160, 33, 33, .06); border: 1px solid rgba(160, 33, 33, .22); border-radius: 6px; padding: 2px 8px; font-size: 11px; font-weight: 500; }
 .sch-warn { color: var(--brand); border: 1px dashed var(--brand); border-radius: 6px; padding: 2px 8px; font-size: 12px; }
 /* 标签 + 外链按钮绑定为同一组：横向放不下时整组一起换行，不出现「标签留在第一行、按钮单独掉到第二行」 */
 .sch-head-extra {

@@ -27,8 +27,8 @@ const TIER_COLOR = {
   DFC: "#1f8a70",
   OTHER: "#7d8895",
 };
-// 层次口径：147 校全部为双一流，四个分桶互斥
-//   C9(9) ⊂ 985(39) ⊂ 211(116) ⊂ 双一流(147)
+// 层次口径：双一流 147 校按 C9 ⊂ 985 ⊂ 211 ⊂ 双一流 互斥分桶；
+// 省重点扩展院校（非双一流）归入 OTHER，官方层次字段与统计均随主表动态更新。
 function topTier(u) {
   if (u.level_c9) return "C9";
   if (u.level_985) return "985";
@@ -158,7 +158,7 @@ function renderCards() {
   // 前者 = events_year_range（全部事件最早~最晚），后者 = 最早建校~最晚建校。
   const er = Array.isArray(s.events_year_range) ? s.events_year_range : ["—", "—"];
   const cards = [
-    { label: "高校总数", value: num("total_universities"), sub: "全部双一流", accent: "#a02121" },
+    { label: "高校总数", value: num("total_universities"), sub: "双一流 + 省重点", accent: "#a02121" },
     { label: "C9 联盟", value: num("total_c9"), accent: "#a02121" },
     { label: "985 高校", value: num("total_985"), accent: "#d2762a" },
     { label: "211 高校", value: num("total_211"), accent: "#2b6ca3" },
@@ -465,6 +465,13 @@ function renderDetail() {
   tierRow.appendChild(badge);
   if (military) tierRow.appendChild(el("span", "dc-warn", "军队院校"));
   head.appendChild(tierRow);
+  // 院校标签（借鉴高校地图分类与称号，已由层次徽章体现的 985/211/双一流/C9 不重复展示）
+  const extraTags = (u.map_tags || []).filter((t) => !["985", "211", "双一流", "C9"].includes(t));
+  if (extraTags.length) {
+    const tagRow = el("div", "dc-tags");
+    for (const t of extraTags) tagRow.appendChild(el("span", "dc-tag", t));
+    head.appendChild(tagRow);
+  }
   aside.appendChild(head);
 
   const rows = [

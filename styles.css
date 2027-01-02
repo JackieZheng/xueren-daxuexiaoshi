@@ -199,6 +199,8 @@ main.wrap { padding-top: 20px; padding-bottom: 40px; }
 .dc-head h2 { margin: 0 0 2px; font-size: 22px; }
 .dc-en { font-size: 12px; color: var(--ink-3); }
 .dc-tier-row { margin-top: 8px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.dc-tags { margin-top: 8px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.dc-tag { color: var(--brand); background: rgba(160, 33, 33, .06); border: 1px solid rgba(160, 33, 33, .22); border-radius: 6px; padding: 2px 8px; font-size: 11px; font-weight: 500; }
 .dc-tier { color: #fff; border-radius: 6px; padding: 3px 10px; font-size: 12px; font-weight: 600; }
 .dc-warn { color: var(--brand); border: 1px dashed var(--brand); border-radius: 6px; padding: 2px 8px; font-size: 12px; }
 .dc-block { margin-top: 16px; }

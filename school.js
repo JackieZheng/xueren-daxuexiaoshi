@@ -1,6 +1,6 @@
 /* 中国高校发展史 · 校史时间轴（纯静态 · 零依赖）
  * 每所学校一条独立历史时间轴，?id=<uni_id> 定位到具体学校。
- * 数据源：./data/events.json（1648 条）+ ./data/universities.json（147 校）
+ * 数据源：./data/events.json + ./data/universities.json（数量随采集由 build_site_data.py 动态生成）
  */
 "use strict";
 
@@ -219,6 +219,9 @@ function renderHero() {
     badges.appendChild(b);
   }
   if (military) badges.appendChild(el("span", "sch-warn", "军队院校"));
+  // 院校标签（借鉴高校地图分类与称号，已由层次徽章体现的 985/211/双一流/C9 不重复展示）
+  const extraTags = (u.map_tags || []).filter((t) => !["985", "211", "双一流", "C9"].includes(t));
+  for (const t of extraTags) badges.appendChild(el("span", "sch-tag", t));
   extra.appendChild(badges);
   // 外链操作区：地图定位 + 高报笔记院校介绍，统一为「图标 + 文字」按钮
   // （横向空间不足时由 CSS @container 隐藏文字、只留图标）
